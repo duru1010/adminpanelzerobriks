@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --zb-maroon: #760517;
+  --zb-maroon-dark: #5a0311;
+  --zb-gold: #a57f38;
+  --zb-charcoal: #595957;
+  --zb-cream: #faf7f2;
+  --zb-ivory: #fffdf9;
+  --zb-border: #e8dfd1;
+}
+
+body {
+  background-color: var(--zb-cream);
+  color: #2b2b2a;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
