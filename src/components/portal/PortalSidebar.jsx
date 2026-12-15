@@ -1,51 +1,159 @@
 import React from 'react';
-import { Building2 } from 'lucide-react';
-import { LIST_ON_ZEROBRIKS_BENEFITS, ZEROBRIKS_STATS } from '../../constants/portalOptions';
+import {
+  Building2,
+  Maximize2,
+  IndianRupee,
+  Sparkles,
+  Image as ImageIcon,
+  Check,
+} from 'lucide-react';
 
-export default function PortalSidebar() {
+const DASHBOARD_STEPS = [
+  {
+    number: 1,
+    title: 'Property Details & Location',
+    subtitle: 'Type, society & floor info',
+    icon: Building2,
+  },
+  {
+    number: 2,
+    title: 'Property Specs & Layout',
+    subtitle: 'Area, BHK & configuration',
+    icon: Maximize2,
+  },
+  {
+    number: 3,
+    title: 'Pricing & Loan',
+    subtitle: 'Expected price & EMI details',
+    icon: IndianRupee,
+  },
+  {
+    number: 4,
+    title: 'Amenities & Insights',
+    subtitle: 'Features & WFH readiness',
+    icon: Sparkles,
+  },
+  {
+    number: 5,
+    title: 'Media & Publish',
+    subtitle: 'Photos, video & verification',
+    icon: ImageIcon,
+  },
+];
+
+export default function PortalSidebar({
+  currentStep = 1,
+  onStepChange,
+  completedSteps = [],
+  readiness = 0,
+}) {
   return (
-    <aside className="lg:col-span-4">
-      <div className="sticky top-24 space-y-5">
-        <div className="overflow-hidden rounded-2xl border border-[#E8DFD1] bg-[#FFFDF9] shadow-sm">
-          <div className="bg-gradient-to-br from-[#760517] via-[#760517] to-[#5A0311] p-6 text-white">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-[#FAF7F2]">
-              <Building2 className="h-3.5 w-3.5 text-[#A57F38]" />
-              <span>ZEROBRIKS</span>
+    <aside className="w-full lg:w-[320px] shrink-0">
+      <div className="sticky top-6 overflow-hidden rounded-2xl border border-[#E6DFD3] bg-white shadow-sm">
+        {/* Solid Maroon Header */}
+        <div className="bg-[#731A15] p-6 text-white">
+          <div className="inline-flex items-center gap-1.5 rounded-md bg-white/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#FAF7F2]">
+            <Building2 className="h-3.5 w-3.5 text-[#9B7B34]" />
+            <span>ZEROBRIKS</span>
+          </div>
+          <h2 className="mt-3 text-xl font-bold tracking-tight text-white">
+            Listing Dashboard
+          </h2>
+          <p className="mt-1 text-xs text-white/80">
+            Complete all 5 steps to publish your property.
+          </p>
+
+          {/* Readiness Progress Bar inside Header */}
+          <div className="mt-5 rounded-xl bg-black/20 p-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-white/85">Listing Readiness</span>
+              <span className="font-bold text-white">{readiness}%</span>
             </div>
-            <h2 className="text-xl font-extrabold tracking-tight">List on ZEROBRIKS</h2>
-            <p className="mt-1 text-xs text-[#FAF7F2]/85">
-              Your digital agent. Zero brokerage.
-            </p>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+              <div
+                className="h-full rounded-full bg-[#9B7B34] transition-all duration-300"
+                style={{ width: `${Math.min(100, Math.max(0, readiness))}%` }}
+              />
+            </div>
           </div>
+        </div>
 
-          <div className="space-y-3.5 p-5">
-            {LIST_ON_ZEROBRIKS_BENEFITS.map((item) => {
-              const Icon = item.icon;
-              return (
+        {/* 5-Step Vertical Navigation List */}
+        <div className="space-y-2.5 bg-[#FAF7F2]/60 p-4">
+          {DASHBOARD_STEPS.map((step) => {
+            const Icon = step.icon;
+            const isActive = currentStep === step.number;
+            const isCompleted =
+              completedSteps.includes(step.number) || step.number < currentStep;
+
+            return (
+              <button
+                key={step.number}
+                type="button"
+                onClick={() => onStepChange && onStepChange(step.number)}
+                className={`group flex w-full items-center gap-3.5 rounded-xl border p-3.5 text-left transition-all ${
+                  isActive
+                    ? 'border-[#731A15] bg-[#731A15] text-white shadow-sm'
+                    : isCompleted
+                    ? 'border-[#9B7B34]/40 bg-white text-[#2B2520] hover:border-[#9B7B34]'
+                    : 'border-[#E6DFD3] bg-white text-[#2B2520] hover:border-[#731A15]/40'
+                }`}
+              >
+                {/* Step Number / Status Icon Badge */}
                 <div
-                  key={item.title}
-                  className="flex items-start gap-3 rounded-xl border border-[#E8DFD1]/70 bg-[#FAF7F2]/60 p-3"
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-xs font-bold transition-colors ${
+                    isActive
+                      ? 'border-white/20 bg-white/15 text-white'
+                      : isCompleted
+                      ? 'border-[#9B7B34]/30 bg-[#FAF7F2] text-[#9B7B34]'
+                      : 'border-[#E6DFD3] bg-[#FAF7F2] text-[#731A15]'
+                  }`}
                 >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#760517]/10 text-[#760517]">
+                  {isCompleted && !isActive ? (
+                    <Check className="h-4 w-4 stroke-[2.5]" />
+                  ) : (
                     <Icon className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-[#2B2B2A]">{item.title}</h3>
-                    <p className="mt-0.5 text-[11px] text-[#595957]">{item.description}</p>
-                  </div>
+                  )}
                 </div>
-              );
-            })}
-          </div>
 
-          <div className="grid grid-cols-3 divide-x divide-[#E8DFD1] border-t border-[#E8DFD1] bg-[#FAF7F2]">
-            {ZEROBRIKS_STATS.map((stat) => (
-              <div key={stat.label} className="px-2 py-4 text-center">
-                <p className="text-base font-extrabold text-[#760517]">{stat.value}</p>
-                <p className="mt-0.5 text-[10px] font-medium text-[#595957]">{stat.label}</p>
-              </div>
-            ))}
-          </div>
+                {/* Step Title & Subtitle */}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-wider ${
+                        isActive
+                          ? 'text-white/75'
+                          : isCompleted
+                          ? 'text-[#9B7B34]'
+                          : 'text-[#8C8275]'
+                      }`}
+                    >
+                      Step {step.number}
+                    </span>
+                    {isCompleted && !isActive && (
+                      <span className="rounded bg-[#FAF7F2] px-1.5 py-0.5 text-[10px] font-semibold text-[#9B7B34]">
+                        Done
+                      </span>
+                    )}
+                  </div>
+                  <p
+                    className={`truncate text-sm font-bold ${
+                      isActive ? 'text-white' : 'text-[#2B2520]'
+                    }`}
+                  >
+                    {step.title}
+                  </p>
+                  <p
+                    className={`truncate text-[11px] ${
+                      isActive ? 'text-white/80' : 'text-[#7A7267]'
+                    }`}
+                  >
+                    {step.subtitle}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
     </aside>

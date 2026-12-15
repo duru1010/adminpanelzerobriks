@@ -5,6 +5,7 @@ import {
   ArrowUp,
   ArrowDown,
   Eye,
+  Pencil,
   Trash2,
   Building2,
 } from 'lucide-react';
@@ -23,8 +24,10 @@ export default function CollectedListingsTable({
   sortConfig,
   onSort,
   onInspect,
+  onEdit,
   onRequestDelete,
   onGoToForm,
+  canEdit = true,
   canDelete,
 }) {
   const renderSortIcon = (key) => {
@@ -32,9 +35,9 @@ export default function CollectedListingsTable({
       return <ArrowUpDown className="h-3.5 w-3.5 opacity-40" />;
     }
     return sortConfig.direction === 'asc' ? (
-      <ArrowUp className="h-3.5 w-3.5 text-[#760517]" />
+      <ArrowUp className="h-3.5 w-3.5 text-[#731A15]" />
     ) : (
-      <ArrowDown className="h-3.5 w-3.5 text-[#760517]" />
+      <ArrowDown className="h-3.5 w-3.5 text-[#731A15]" />
     );
   };
 
@@ -49,7 +52,7 @@ export default function CollectedListingsTable({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by ID, Project, Locality, City, or Config..."
-            className="w-full rounded-xl border border-[#E8DFD1] bg-white py-2.5 pl-10 pr-4 text-xs text-[#2B2B2A] outline-none focus:border-[#760517]"
+            className="w-full rounded-xl border border-[#E8DFD1] bg-white py-2.5 pl-10 pr-4 text-xs text-[#2B2B2A] outline-none focus:border-[#731A15]"
           />
         </div>
 
@@ -62,8 +65,8 @@ export default function CollectedListingsTable({
                 onClick={() => setStatusFilter(status)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                   statusFilter === status
-                    ? 'bg-[#760517] text-white shadow-sm'
-                    : 'text-[#595957] hover:text-[#760517]'
+                    ? 'bg-[#731A15] text-white shadow-sm'
+                    : 'text-[#595957] hover:text-[#731A15]'
                 }`}
               >
                 {status}
@@ -74,7 +77,7 @@ export default function CollectedListingsTable({
           <select
             value={listingTypeFilter}
             onChange={(e) => setListingTypeFilter(e.target.value)}
-            className="rounded-xl border border-[#E8DFD1] bg-white px-3 py-2 text-xs font-semibold text-[#2B2B2A] outline-none focus:border-[#760517]"
+            className="rounded-xl border border-[#E8DFD1] bg-white px-3 py-2 text-xs font-semibold text-[#2B2B2A] outline-none focus:border-[#731A15]"
           >
             <option value="All">All Listing Types</option>
             <option value="For Sale">For Sale</option>
@@ -87,10 +90,10 @@ export default function CollectedListingsTable({
       {/* Empty State or Table */}
       {totalCount === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#E8DFD1] bg-[#FFFDF9] p-12 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#760517]/10 text-[#760517]">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#731A15]/10 text-[#731A15]">
             <Building2 className="h-7 w-7" />
           </div>
-          <h3 className="mt-4 text-base font-extrabold text-[#760517]">
+          <h3 className="mt-4 text-base font-extrabold text-[#731A15]">
             No Property Submissions Collected Yet
           </h3>
           <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[#595957]">
@@ -100,7 +103,7 @@ export default function CollectedListingsTable({
           <button
             type="button"
             onClick={onGoToForm}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#760517] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#5A0311]"
+            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#731A15] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#5A0311]"
           >
             Go to 5-Step Listing Form
           </button>
@@ -115,7 +118,7 @@ export default function CollectedListingsTable({
                     <button
                       type="button"
                       onClick={() => onSort('id')}
-                      className="inline-flex items-center gap-1 hover:text-[#760517]"
+                      className="inline-flex items-center gap-1 hover:text-[#731A15]"
                     >
                       ID {renderSortIcon('id')}
                     </button>
@@ -124,7 +127,7 @@ export default function CollectedListingsTable({
                     <button
                       type="button"
                       onClick={() => onSort('projectName')}
-                      className="inline-flex items-center gap-1 hover:text-[#760517]"
+                      className="inline-flex items-center gap-1 hover:text-[#731A15]"
                     >
                       Property & Config {renderSortIcon('projectName')}
                     </button>
@@ -133,7 +136,7 @@ export default function CollectedListingsTable({
                     <button
                       type="button"
                       onClick={() => onSort('city')}
-                      className="inline-flex items-center gap-1 hover:text-[#760517]"
+                      className="inline-flex items-center gap-1 hover:text-[#731A15]"
                     >
                       Location {renderSortIcon('city')}
                     </button>
@@ -142,7 +145,7 @@ export default function CollectedListingsTable({
                     <button
                       type="button"
                       onClick={() => onSort('carpetArea')}
-                      className="inline-flex items-center gap-1 hover:text-[#760517]"
+                      className="inline-flex items-center gap-1 hover:text-[#731A15]"
                     >
                       Area {renderSortIcon('carpetArea')}
                     </button>
@@ -151,7 +154,7 @@ export default function CollectedListingsTable({
                     <button
                       type="button"
                       onClick={() => onSort('price')}
-                      className="inline-flex items-center gap-1 hover:text-[#760517]"
+                      className="inline-flex items-center gap-1 hover:text-[#731A15]"
                     >
                       Price / Rent {renderSortIcon('price')}
                     </button>
@@ -160,7 +163,7 @@ export default function CollectedListingsTable({
                     <button
                       type="button"
                       onClick={() => onSort('listingStatus')}
-                      className="inline-flex items-center gap-1 hover:text-[#760517]"
+                      className="inline-flex items-center gap-1 hover:text-[#731A15]"
                     >
                       Status {renderSortIcon('listingStatus')}
                     </button>
@@ -169,7 +172,7 @@ export default function CollectedListingsTable({
                     <button
                       type="button"
                       onClick={() => onSort('submittedAt')}
-                      className="inline-flex items-center gap-1 hover:text-[#760517]"
+                      className="inline-flex items-center gap-1 hover:text-[#731A15]"
                     >
                       Submitted {renderSortIcon('submittedAt')}
                     </button>
@@ -188,7 +191,7 @@ export default function CollectedListingsTable({
                 ) : (
                   listings.map((item) => (
                     <tr key={item.id} className="transition hover:bg-[#FAF7F2]/70">
-                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-[11px] font-bold text-[#760517]">
+                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-[11px] font-bold text-[#731A15]">
                         {item.id}
                       </td>
                       <td className="px-4 py-3.5">
@@ -207,7 +210,7 @@ export default function CollectedListingsTable({
                         {item.carpetArea} {item.areaUnit}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5">
-                        <p className="font-extrabold text-[#760517]">
+                        <p className="font-extrabold text-[#731A15]">
                           {formatCurrency(item.primaryPriceNumeric)}
                         </p>
                         {item.listingType === 'For Sale' && item.pricePerSqFt > 0 && (
@@ -230,17 +233,30 @@ export default function CollectedListingsTable({
                           <button
                             type="button"
                             onClick={() => onInspect(item.id)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#E8DFD1] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#760517] hover:border-[#760517]"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#E8DFD1] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#731A15] transition hover:border-[#731A15]"
+                            title="Inspect Record"
                           >
                             <Eye className="h-3.5 w-3.5" />
                             <span>Inspect</span>
                           </button>
 
+                          {canEdit && (
+                            <button
+                              type="button"
+                              onClick={() => (onEdit ? onEdit(item.id) : onInspect(item.id))}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#9B7B34]/40 bg-[#FAF7F2] px-2.5 py-1.5 text-[11px] font-bold text-[#9B7B34] transition hover:border-[#9B7B34] hover:bg-[#9B7B34] hover:text-white"
+                              title="Edit Record"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              <span>Edit</span>
+                            </button>
+                          )}
+
                           {canDelete && (
                             <button
                               type="button"
                               onClick={() => onRequestDelete(item.id)}
-                              className="rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-[#760517] hover:bg-rose-100"
+                              className="rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-[#731A15] transition hover:bg-rose-100"
                               title="Delete Record"
                             >
                               <Trash2 className="h-3.5 w-3.5" />

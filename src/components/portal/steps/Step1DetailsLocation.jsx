@@ -209,7 +209,7 @@ export default function Step1DetailsLocation({ formData, stepErrors, updateField
 
           <div>
             <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
-              Wing / Tower Name
+             Flat / Wing / Tower Name
             </label>
             <input
               type="text"
