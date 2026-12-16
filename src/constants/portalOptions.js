@@ -62,7 +62,7 @@ export const ZEROBRIKS_STATS = [
 
 export const SUB_TYPES_BY_CATEGORY = {
   Residential: ['Flat / Apartment', 'Independent House', 'Villa', 'Builder Floor', 'Studio', 'Penthouse'],
-  Commercial: ['Office Space', 'Retail Shop', 'Showroom', 'Co-working Space'],
+  Commercial: ['Office Space', ' Shop', 'Showroom', 'Co-working Space'],
   Industrial: ['Warehouse', 'Industrial Shed', 'Factory'],
   'Land / Plot': ['Residential Plot', 'Commercial Land', 'Agricultural Land'],
 };

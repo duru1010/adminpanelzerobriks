@@ -1,28 +1,17 @@
-
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Upload,
   Sparkles,
   Video,
   X,
-  UserCheck,
-  ShieldCheck,
-  CheckCircle2,
+  FolderOpen,
+  Images,
 } from 'lucide-react';
 
 import { PHOTO_CATEGORIES } from '../../../constants/portalOptions';
-import { formatCurrency } from '../../../utils/formatters';
 
 const FALLBACK_SAMPLE_IMAGE =
   'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80';
-
-const PROPERTY_SOURCE_OPTIONS = [
-  'Owner',
-  'Broker / Channel Partner',
-  'Builder / Developer',
-  'Relative / Friend',
-  'Other',
-];
 
 /* Build photo categories according to property configuration */
 function buildDynamicPhotoCategories(
@@ -186,29 +175,186 @@ function buildDynamicPhotoCategories(
   return photoCategories;
 }
 
+/* Normalize stored photos into { [categoryKey]: PhotoItem[] } */
+function normalizePhotosByCategory(rawPhotos, activeCategories) {
+  const map = {};
+
+  activeCategories.forEach((cat) => {
+    map[cat.key] = [];
+  });
+
+  if (!rawPhotos || typeof rawPhotos !== 'object') {
+    return map;
+  }
+
+  Object.entries(rawPhotos).forEach(([key, value]) => {
+    if (!map[key]) {
+      map[key] = [];
+    }
+
+    if (Array.isArray(value)) {
+      map[key] = value.filter(Boolean);
+    } else if (value && typeof value === 'object' && value.url) {
+      map[key] = [value];
+    }
+  });
+
+  return map;
+}
+
+/* Pick the best slot among a group of matching room categories (e.g., all bedrooms or bathrooms) */
+function pickSlotFromGroup(groupCategories, currentCounts) {
+  if (!groupCategories.length) return null;
+
+  const emptySlot = groupCategories.find(
+    (cat) => (currentCounts[cat.key] || 0) === 0
+  );
+  if (emptySlot) return emptySlot.key;
+
+  let best = groupCategories[0];
+  let minCount = currentCounts[best.key] || 0;
+
+  for (let i = 1; i < groupCategories.length; i += 1) {
+    const candidate = groupCategories[i];
+    const count = currentCounts[candidate.key] || 0;
+    if (count < minCount) {
+      minCount = count;
+      best = candidate;
+    }
+  }
+
+  return best.key;
+}
+
+/* Detect matching room category key from file name and distribute across matching slots */
+function detectCategoryKeyFromFile(
+  fileName,
+  activeCategories,
+  currentCounts
+) {
+  if (!activeCategories.length) return null;
+
+  const clean = String(fileName || '')
+    .toLowerCase()
+    .replace(/[_-]+/g, ' ');
+
+  const bedNumMatch = clean.match(/\b(?:bedroom|bed|br)\s*(\d+)\b/i);
+  if (bedNumMatch) {
+    const targetKey = `bedroom_${bedNumMatch[1]}`;
+    if (activeCategories.some((c) => c.key === targetKey)) {
+      return targetKey;
+    }
+  }
+
+  const bathNumMatch = clean.match(
+    /\b(?:bathroom|bath|washroom|wc)\s*(\d+)\b/i
+  );
+  if (bathNumMatch) {
+    const targetKey = `bathroom_${bathNumMatch[1]}`;
+    if (activeCategories.some((c) => c.key === targetKey)) {
+      return targetKey;
+    }
+  }
+
+  if (
+    /\b(kitchen|gas|stove|sink|pantry|modular\s*kitchen)\b/i.test(clean)
+  ) {
+    const kitchenSlots = activeCategories.filter(
+      (cat) =>
+        cat.key.toLowerCase().includes('kitchen') ||
+        cat.label.toLowerCase().includes('kitchen') ||
+        cat.key.toLowerCase().includes('pantry')
+    );
+    const chosen = pickSlotFromGroup(kitchenSlots, currentCounts);
+    if (chosen) return chosen;
+  }
+
+  if (
+    /\b(bathroom|bath|shower|toilet|washroom|wc)\b/i.test(clean)
+  ) {
+    const bathSlots = activeCategories.filter(
+      (cat) =>
+        cat.key.toLowerCase().includes('bathroom') ||
+        cat.label.toLowerCase().includes('bathroom') ||
+        cat.key.toLowerCase().includes('washroom')
+    );
+    const chosen = pickSlotFromGroup(bathSlots, currentCounts);
+    if (chosen) return chosen;
+  }
+
+  if (/\b(bedroom|bed|master|room)\b/i.test(clean)) {
+    const bedSlots = activeCategories.filter(
+      (cat) =>
+        cat.key.toLowerCase().includes('bedroom') ||
+        cat.label.toLowerCase().includes('bedroom') ||
+        cat.key.toLowerCase().includes('cabin')
+    );
+    const chosen = pickSlotFromGroup(bedSlots, currentCounts);
+    if (chosen) return chosen;
+  }
+
+  const otherRules = [
+    {
+      keywords: [
+        'living',
+        'hall',
+        'drawing',
+        'lounge',
+        'display',
+        'workspace',
+        'floor',
+      ],
+      matchers: ['living', 'shop_floor', 'workspace'],
+    },
+    {
+      keywords: [
+        'front',
+        'entrance',
+        'exterior',
+        'facade',
+        'reception',
+        'gate',
+      ],
+      matchers: ['front', 'exterior', 'reception'],
+    },
+    {
+      keywords: ['storage', 'store', 'back', 'meeting'],
+      matchers: ['storage', 'meeting'],
+    },
+  ];
+
+  for (const rule of otherRules) {
+    if (rule.keywords.some((kw) => clean.includes(kw))) {
+      const matchedSlots = activeCategories.filter((cat) =>
+        rule.matchers.some(
+          (m) =>
+            cat.key.toLowerCase().includes(m) ||
+            cat.label.toLowerCase().includes(m)
+        )
+      );
+      const chosen = pickSlotFromGroup(matchedSlots, currentCounts);
+      if (chosen) return chosen;
+    }
+  }
+
+  const emptyCat = activeCategories.find(
+    (cat) => (currentCounts[cat.key] || 0) === 0
+  );
+  if (emptyCat) return emptyCat.key;
+
+  return pickSlotFromGroup(activeCategories, currentCounts);
+}
+
 export default function Step5MediaPublish({
   formData = {},
-  stepErrors = {},
   updateField,
   handlePhotoUpload,
   handleRemovePhoto,
   handleLoadSamplePhotos,
-  onSendOtp,
-  onVerifyOtp,
   resolvedConfiguration,
-  pricePerSqFt = 0,
-  wfhScore = 0,
 }) {
-  // OTP states
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpInput, setOtpInput] = useState('');
-  const [generatedOtp, setGeneratedOtp] = useState('');
-  const [otpStatus, setOtpStatus] = useState({
-    type: '',
-    message: '',
-  });
-  const [sendingOtp, setSendingOtp] = useState(false);
-  const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const batchInputRef = useRef(null);
+  const [lastBatchReport, setLastBatchReport] = useState([]);
 
   const activeCategories = useMemo(
     () =>
@@ -227,183 +373,195 @@ export default function Step5MediaPublish({
     ]
   );
 
-  const photos = formData.photos || {};
+  const groupedPhotos = useMemo(
+    () => normalizePhotosByCategory(formData.photos, activeCategories),
+    [formData.photos, activeCategories]
+  );
 
-  const uploadedCount = activeCategories.filter(
-    (cat) => Boolean(photos[cat.key])
-  ).length;
+  const totalUploadedPhotos = useMemo(
+    () =>
+      activeCategories.reduce(
+        (sum, cat) => sum + (groupedPhotos[cat.key]?.length || 0),
+        0
+      ),
+    [activeCategories, groupedPhotos]
+  );
 
-  const isSale = formData.listingType === 'For Sale';
+  const hasUploadedPhotos = totalUploadedPhotos > 0;
 
-  const isPhoneVerified = Boolean(formData.ownerPhoneVerified);
+  const populatedSectionsCount = useMemo(
+    () =>
+      activeCategories.filter(
+        (cat) => (groupedPhotos[cat.key]?.length || 0) > 0
+      ).length,
+    [activeCategories, groupedPhotos]
+  );
 
-  /* Load sample photos */
-  const handleLoadDynamicSamples = () => {
-    const sampleMap = { ...photos };
+  const commitGroupedPhotos = (nextMap) => {
+    updateField('photos', nextMap);
+  };
+
+  /* Single multi-photo uploader that identifies & distributes by room */
+  const handleBatchPhotoSelect = (fileList) => {
+    const files = Array.from(fileList || []).filter((file) =>
+      file.type.startsWith('image/')
+    );
+
+    if (!files.length || !activeCategories.length) return;
+
+    const nextMap = {};
+    const currentCounts = {};
 
     activeCategories.forEach((cat) => {
-      sampleMap[cat.key] = {
-        url: cat.sample || FALLBACK_SAMPLE_IMAGE,
-        name: `${cat.key}_sample.jpg`,
-      };
+      const existing = [...(groupedPhotos[cat.key] || [])];
+      nextMap[cat.key] = existing;
+      currentCounts[cat.key] = existing.length;
     });
 
-    updateField('photos', sampleMap);
+    const summary = [];
+
+    files.forEach((file, idx) => {
+      const targetKey = detectCategoryKeyFromFile(
+        file.name,
+        activeCategories,
+        currentCounts
+      );
+      const targetCat =
+        activeCategories.find((c) => c.key === targetKey) ||
+        activeCategories[0];
+
+      const objectUrl = URL.createObjectURL(file);
+      const item = {
+        id: `${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
+        url: objectUrl,
+        name: file.name,
+        file,
+      };
+
+      nextMap[targetCat.key] = [...(nextMap[targetCat.key] || []), item];
+      currentCounts[targetCat.key] =
+        (currentCounts[targetCat.key] || 0) + 1;
+
+      summary.push({
+        fileName: file.name,
+        roomLabel: targetCat.label,
+      });
+
+      if (typeof handlePhotoUpload === 'function') {
+        handlePhotoUpload(targetCat.key, file);
+      }
+    });
+
+    setLastBatchReport(summary);
+    commitGroupedPhotos(nextMap);
+  };
+
+  /* Add photo(s) to a specific room slot */
+  const handleSlotFilesAdd = (categoryKey, fileList) => {
+    const files = Array.from(fileList || []).filter((file) =>
+      file.type.startsWith('image/')
+    );
+    if (!files.length) return;
+
+    const nextMap = {
+      ...groupedPhotos,
+      [categoryKey]: [
+        ...(groupedPhotos[categoryKey] || []),
+        ...files.map((file, idx) => ({
+          id: `${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
+          url: URL.createObjectURL(file),
+          name: file.name,
+          file,
+        })),
+      ],
+    };
+
+    commitGroupedPhotos(nextMap);
+
+    if (typeof handlePhotoUpload === 'function') {
+      files.forEach((file) => handlePhotoUpload(categoryKey, file));
+    }
+  };
+
+  /* Remove a single photo from a category */
+  const handleRemoveItem = (categoryKey, itemId) => {
+    const currentList = groupedPhotos[categoryKey] || [];
+    const targetItem = currentList.find((p) => p.id === itemId);
+
+    if (targetItem?.url?.startsWith('blob:')) {
+      URL.revokeObjectURL(targetItem.url);
+    }
+
+    const nextList = currentList.filter((p) => p.id !== itemId);
+    const nextMap = {
+      ...groupedPhotos,
+      [categoryKey]: nextList,
+    };
+
+    commitGroupedPhotos(nextMap);
+
+    if (typeof handleRemovePhoto === 'function') {
+      handleRemovePhoto(categoryKey, itemId);
+    }
+  };
+
+  /* Move an already uploaded photo to a different room slot */
+  const handleReassignPhoto = (fromKey, itemId, toKey) => {
+    if (!toKey || fromKey === toKey) return;
+
+    const fromList = groupedPhotos[fromKey] || [];
+    const movingItem = fromList.find((p) => p.id === itemId);
+    if (!movingItem) return;
+
+    const nextMap = {
+      ...groupedPhotos,
+      [fromKey]: fromList.filter((p) => p.id !== itemId),
+      [toKey]: [...(groupedPhotos[toKey] || []), movingItem],
+    };
+
+    commitGroupedPhotos(nextMap);
+  };
+
+  /* Load sample photos across room categories */
+  const handleLoadDynamicSamples = () => {
+    const nextMap = {};
+
+    activeCategories.forEach((cat, index) => {
+      nextMap[cat.key] = [
+        {
+          id: `sample_${cat.key}_${index}`,
+          url: cat.sample || FALLBACK_SAMPLE_IMAGE,
+          name: `${cat.key}_sample.jpg`,
+          isSample: true,
+        },
+      ];
+    });
+
+    setLastBatchReport([]);
+    commitGroupedPhotos(nextMap);
 
     if (typeof handleLoadSamplePhotos === 'function') {
-      // Dynamic categories are handled by this component.
-    }
-  };
-
-  /* Phone number change */
-  const handlePhoneChange = (value) => {
-    const digitsOnly = value.replace(/\D/g, '').slice(0, 10);
-
-    updateField('ownerPhone', digitsOnly);
-
-    if (isPhoneVerified) {
-      updateField('ownerPhoneVerified', false);
-    }
-
-    setOtpSent(false);
-    setOtpInput('');
-    setGeneratedOtp('');
-    setOtpStatus({ type: '', message: '' });
-  };
-
-  /* Send OTP */
-  const handleSendOtpClick = async () => {
-    const phone = (formData.ownerPhone || '').replace(/\D/g, '');
-
-    if (phone.length !== 10) {
-      setOtpStatus({
-        type: 'error',
-        message: 'Please enter a valid 10-digit phone number first.',
-      });
-      return;
-    }
-
-    setSendingOtp(true);
-    setOtpStatus({ type: '', message: '' });
-
-    updateField('ownerPhoneVerified', false);
-
-    try {
-      if (typeof onSendOtp === 'function') {
-        await onSendOtp(phone);
-
-        setOtpSent(true);
-
-        setOtpStatus({
-          type: 'success',
-          message: `OTP sent to +91 ${phone}.`,
-        });
-      } else {
-        // DEMO ONLY: Do not use generated OTP for production verification.
-        const mockCode = String(
-          Math.floor(100000 + Math.random() * 900000)
-        );
-
-        setGeneratedOtp(mockCode);
-        setOtpSent(true);
-
-        setOtpStatus({
-          type: 'success',
-          message: `Demo OTP: ${mockCode}. Connect a real OTP service for production.`,
-        });
-      }
-    } catch (err) {
-      setOtpStatus({
-        type: 'error',
-        message:
-          err?.message || 'Failed to send OTP. Please try again.',
-      });
-    } finally {
-      setSendingOtp(false);
-    }
-  };
-
-  /* Verify OTP */
-  const handleVerifyOtpClick = async () => {
-    const code = otpInput.trim();
-
-    if (code.length !== 6) {
-      setOtpStatus({
-        type: 'error',
-        message: 'Please enter the complete 6-digit OTP.',
-      });
-      return;
-    }
-
-    setVerifyingOtp(true);
-
-    try {
-      if (typeof onVerifyOtp === 'function') {
-        const verified = await onVerifyOtp(
-          formData.ownerPhone,
-          code
-        );
-
-        if (verified) {
-          updateField('ownerPhoneVerified', true);
-          setOtpSent(false);
-          setOtpInput('');
-
-          setOtpStatus({
-            type: 'success',
-            message: 'Phone number verified successfully.',
-          });
-        } else {
-          setOtpStatus({
-            type: 'error',
-            message: 'Invalid OTP. Please check and try again.',
-          });
-        }
-      } else if (generatedOtp && code === generatedOtp) {
-        // DEMO ONLY
-        updateField('ownerPhoneVerified', true);
-        setOtpSent(false);
-        setOtpInput('');
-
-        setOtpStatus({
-          type: 'success',
-          message: 'Demo phone verification successful.',
-        });
-      } else {
-        setOtpStatus({
-          type: 'error',
-          message: 'Invalid OTP. Please enter the correct code.',
-        });
-      }
-    } catch (err) {
-      setOtpStatus({
-        type: 'error',
-        message:
-          err?.message || 'OTP verification failed.',
-      });
-    } finally {
-      setVerifyingOtp(false);
+      // Handled dynamically by room configuration.
     }
   };
 
   return (
     <div className="space-y-6">
-
-      {/* PHOTO HEADER */}
+      {/* HEADER BAR */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8DFD1] bg-[#FAF7F2] px-4 py-3.5">
-
         <div>
           <h3 className="text-xs font-bold text-[#2B2B2A]">
-            Property Photos for{' '}
+            Room-Wise Property Photos for{' '}
             {resolvedConfiguration ||
               formData.propertySubType ||
               'Listing'}{' '}
-            ({uploadedCount}/{activeCategories.length} uploaded)
+            ({totalUploadedPhotos} photos across {populatedSectionsCount}/
+            {activeCategories.length} room sections)
           </h3>
-
           <p className="text-[11px] text-[#595957]">
-            Photo slots automatically adapt to your selected BHK,
-            RK, Office, or Shop configuration.
+            Upload multiple photos at once below—each file is identified and
+            distributed into its matching Bedroom, Kitchen, or Bathroom
+            section.
           </p>
         </div>
 
@@ -415,72 +573,183 @@ export default function Step5MediaPublish({
           <Sparkles className="h-3.5 w-3.5 text-[#9B7B34]" />
           <span>Load Sample Photos</span>
         </button>
-
       </div>
 
-      {/* DYNAMIC PHOTO GRID */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3">
-
-        {activeCategories.map((cat) => {
-          const photo = photos[cat.key];
-
-          return (
-            <div
-              key={cat.key}
-              className="relative overflow-hidden rounded-2xl border border-[#E8DFD1] bg-white p-3"
-            >
-              <p className="mb-2 text-xs font-bold text-[#2B2B2A]">
-                {cat.label}
-              </p>
-
-              {photo ? (
-                <div className="relative">
-                  <img
-                    src={photo.url}
-                    alt={cat.label}
-                    className="h-28 w-full rounded-xl object-cover"
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => handleRemovePhoto?.(cat.key)}
-                    className="absolute right-1.5 top-1.5 rounded-full bg-black/65 p-1 text-white transition hover:bg-[#731A15]"
-                    title={`Remove ${cat.label} photo`}
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </div>
-              ) : (
-                <label className="flex h-28 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#E8DFD1] bg-[#FAF7F2] text-center transition hover:border-[#731A15]">
-
-                  <Upload className="mb-1 h-4 w-4 text-[#9B7B34]" />
-
-                  <span className="text-[11px] font-semibold text-[#595957]">
-                    Upload {cat.label}
-                  </span>
-
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-
-                      if (file && handlePhotoUpload) {
-                        handlePhotoUpload(cat.key, file);
-                      }
-
-                      e.target.value = '';
-                    }}
-                  />
-
-                </label>
-              )}
+      {/* SINGLE MULTI-PHOTO UPLOADER */}
+      <div className="rounded-2xl border-2 border-dashed border-[#A57F38]/60 bg-white p-5">
+        <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+          <div className="flex items-start gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FAF7F2] text-[#731A15]">
+              <Images className="h-5 w-5 text-[#9B7B34]" />
             </div>
-          );
-        })}
+            <div>
+              <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#731A15]">
+                Bulk Multi-Photo Upload &amp; Room Distribution
+              </h4>
+              <p className="mt-1 text-xs text-[#2B2B2A]">
+                Select multiple photos together (e.g.{' '}
+                <span className="font-semibold">
+                  bedroom-1.jpg, bedroom-2.jpg, kitchen.jpg, bathroom-1.jpg,
+                  bathroom-2.jpg
+                </span>
+                ). Photos are distributed automatically into their matching room
+                sections.
+              </p>
+              <p className="mt-1 text-[11px] text-[#595957]">
+                Need to adjust a photo&apos;s room? Change its room dropdown
+                inside any room card below.
+              </p>
+            </div>
+          </div>
 
+          <div className="shrink-0">
+            <input
+              ref={batchInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                handleBatchPhotoSelect(e.target.files);
+                e.target.value = '';
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => batchInputRef.current?.click()}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#731A15] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#5c1410]"
+            >
+              <Upload className="h-4 w-4" />
+              <span>Select Multiple Photos</span>
+            </button>
+          </div>
+        </div>
+
+        {/* AUTO-DISTRIBUTED BATCH REPORT */}
+        {lastBatchReport.length > 0 && (
+          <div className="mt-4 rounded-xl border border-[#E8DFD1] bg-[#FAF7F2] p-3">
+            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold text-[#731A15]">
+              <FolderOpen className="h-3.5 w-3.5 text-[#9B7B34]" />
+              <span>
+                Distributed {lastBatchReport.length}{' '}
+                {lastBatchReport.length === 1 ? 'photo' : 'photos'}:
+              </span>
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {lastBatchReport.map((entry, idx) => (
+                <span
+                  key={`${entry.fileName}_${idx}`}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#E8DFD1] bg-white px-2.5 py-1 text-[11px] text-[#2B2B2A]"
+                >
+                  <span className="max-w-[140px] truncate font-medium text-[#595957]">
+                    {entry.fileName}
+                  </span>
+                  <span className="font-bold text-[#9B7B34]">→</span>
+                  <span className="font-bold text-[#731A15]">
+                    {entry.roomLabel}
+                  </span>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* CONFIGURATION-BASED ROOM SECTIONS */}
+      {hasUploadedPhotos && (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {activeCategories
+            .filter((cat) => (groupedPhotos[cat.key] || []).length > 0)
+            .map((cat) => {
+              const sectionPhotos = groupedPhotos[cat.key] || [];
+
+              return (
+                <div
+                  key={cat.key}
+                  className="flex flex-col justify-between rounded-2xl border border-[#E8DFD1] bg-white p-4"
+                >
+                  <div>
+                    <div className="mb-3 flex items-center justify-between gap-2 border-b border-[#E8DFD1] pb-2.5">
+                      <div>
+                        <h4 className="text-xs font-extrabold text-[#2B2B2A]">
+                          {cat.label}
+                        </h4>
+                        <p className="text-[11px] text-[#595957]">
+                          {sectionPhotos.length}{' '}
+                          {sectionPhotos.length === 1 ? 'photo' : 'photos'}{' '}
+                          collected in this section
+                        </p>
+                      </div>
+
+                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#E8DFD1] bg-[#FAF7F2] px-2.5 py-1.5 text-[11px] font-bold text-[#731A15] transition hover:border-[#731A15]">
+                        <Upload className="h-3 w-3 text-[#9B7B34]" />
+                        <span>+ Add</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          className="hidden"
+                          onChange={(e) => {
+                            handleSlotFilesAdd(cat.key, e.target.files);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                      {sectionPhotos.map((photo) => (
+                        <div
+                          key={photo.id}
+                          className="group relative overflow-hidden rounded-xl border border-[#E8DFD1] bg-[#FAF7F2]"
+                        >
+                          <img
+                            src={photo.url}
+                            alt={`${cat.label} - ${photo.name}`}
+                            className="h-24 w-full object-cover"
+                          />
+
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveItem(cat.key, photo.id)}
+                            className="absolute right-1.5 top-1.5 rounded-full bg-black/70 p-1 text-white transition hover:bg-[#731A15]"
+                            title={`Remove from ${cat.label}`}
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+
+                          <div className="p-1.5">
+                            <p className="truncate text-[10px] font-semibold text-[#2B2B2A]">
+                              {photo.name}
+                            </p>
+                            <select
+                              aria-label={`Move ${photo.name} to another room`}
+                              value={cat.key}
+                              onChange={(e) =>
+                                handleReassignPhoto(
+                                  cat.key,
+                                  photo.id,
+                                  e.target.value
+                                )
+                              }
+                              className="mt-1 w-full rounded-md border border-[#E8DFD1] bg-white px-1.5 py-1 text-[10px] font-semibold text-[#595957] outline-none focus:border-[#731A15]"
+                            >
+                              {activeCategories.map((target) => (
+                                <option key={target.key} value={target.key}>
+                                  Room: {target.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+        </div>
+      )}
 
       {/* VIDEO TOUR URL */}
       <div>
@@ -499,320 +768,6 @@ export default function Step5MediaPublish({
           className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3.5 py-2.5 text-xs outline-none focus:border-[#731A15]"
         />
       </div>
-
-      {/* PROPERTY OWNER & VERIFICATION DETAILS */}
-      <div className="rounded-2xl border border-[#E8DFD1] bg-white p-4 sm:p-5">
-
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-
-          <div className="flex items-center gap-2">
-            <UserCheck className="h-4 w-4 text-[#731A15]" />
-
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#9B7B34]">
-              Property Owner Details & Phone Verification
-            </h3>
-          </div>
-
-          {isPhoneVerified && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              Phone Verified
-            </span>
-          )}
-
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
-          {/* FULL NAME */}
-          <div>
-            <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
-              Full Name <span className="text-[#731A15]">*</span>
-            </label>
-
-            <input
-              type="text"
-              value={formData.ownerFullName || ''}
-              onChange={(e) =>
-                updateField('ownerFullName', e.target.value)
-              }
-              placeholder="e.g. Rajesh Kulkarni"
-              className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3.5 py-2.5 text-xs text-[#2B2B2A] outline-none focus:border-[#731A15]"
-            />
-
-            {stepErrors.ownerFullName && (
-              <p className="mt-1 text-[11px] font-medium text-[#731A15]">
-                {stepErrors.ownerFullName}
-              </p>
-            )}
-          </div>
-
-          {/* EMAIL */}
-          <div>
-            <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
-              Email Address <span className="text-[#731A15]">*</span>
-            </label>
-
-            <input
-              type="email"
-              value={formData.ownerEmail || ''}
-              onChange={(e) =>
-                updateField('ownerEmail', e.target.value)
-              }
-              placeholder="e.g. rajesh.kulkarni@example.com"
-              className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3.5 py-2.5 text-xs text-[#2B2B2A] outline-none focus:border-[#731A15]"
-            />
-
-            {stepErrors.ownerEmail && (
-              <p className="mt-1 text-[11px] font-medium text-[#731A15]">
-                {stepErrors.ownerEmail}
-              </p>
-            )}
-          </div>
-
-          {/* PHONE NUMBER & OTP */}
-          <div>
-            <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
-              Phone Number (OTP Verification){' '}
-              <span className="text-[#731A15]">*</span>
-            </label>
-
-            <div className="flex gap-2">
-
-              <div className="flex min-w-0 flex-1 items-center overflow-hidden rounded-xl border border-[#E8DFD1] bg-white focus-within:border-[#731A15]">
-
-                <span className="border-r border-[#E8DFD1] bg-[#FAF7F2] px-2.5 py-2.5 text-xs font-semibold text-[#595957]">
-                  +91
-                </span>
-
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={10}
-                  value={formData.ownerPhone || ''}
-                  onChange={(e) =>
-                    handlePhoneChange(e.target.value)
-                  }
-                  placeholder="9876543210"
-                  className="w-full min-w-0 bg-white px-3 py-2.5 text-xs text-[#2B2B2A] outline-none"
-                />
-
-              </div>
-
-              <button
-                type="button"
-                onClick={handleSendOtpClick}
-                disabled={sendingOtp || isPhoneVerified}
-                className="shrink-0 rounded-xl bg-[#731A15] px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-[#5c1410] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {isPhoneVerified
-                  ? 'Verified'
-                  : sendingOtp
-                  ? 'Sending...'
-                  : otpSent
-                  ? 'Resend OTP'
-                  : 'Send OTP'}
-              </button>
-
-            </div>
-
-            {/* OTP INPUT */}
-            {otpSent && !isPhoneVerified && (
-              <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-[#E8DFD1] bg-[#FAF7F2] p-2.5">
-
-                <ShieldCheck className="h-4 w-4 shrink-0 text-[#9B7B34]" />
-
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={otpInput}
-                  onChange={(e) =>
-                    setOtpInput(
-                      e.target.value.replace(/\D/g, '').slice(0, 6)
-                    )
-                  }
-                  placeholder="Enter 6-digit OTP"
-                  className="w-full min-w-0 rounded-lg border border-[#E8DFD1] bg-white px-2.5 py-1.5 text-xs text-[#2B2B2A] outline-none focus:border-[#731A15]"
-                />
-
-                <button
-                  type="button"
-                  onClick={handleVerifyOtpClick}
-                  disabled={verifyingOtp}
-                  className="shrink-0 rounded-lg bg-[#9B7B34] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#826629] disabled:opacity-50"
-                >
-                  {verifyingOtp ? 'Verifying...' : 'Verify OTP'}
-                </button>
-
-              </div>
-            )}
-
-            {/* OTP STATUS */}
-            {otpStatus.message && (
-              <p
-                className={`mt-1.5 text-[11px] font-medium ${
-                  otpStatus.type === 'error'
-                    ? 'text-[#731A15]'
-                    : 'text-emerald-700'
-                }`}
-              >
-                {otpStatus.message}
-              </p>
-            )}
-
-            {stepErrors.ownerPhone && (
-              <p className="mt-1 text-[11px] font-medium text-[#731A15]">
-                {stepErrors.ownerPhone}
-              </p>
-            )}
-          </div>
-
-          {/* ALTERNATE PHONE */}
-          <div>
-            <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
-              Alternate Phone Number
-            </label>
-
-            <div className="flex items-center overflow-hidden rounded-xl border border-[#E8DFD1] bg-white focus-within:border-[#731A15]">
-
-              <span className="border-r border-[#E8DFD1] bg-[#FAF7F2] px-2.5 py-2.5 text-xs font-semibold text-[#595957]">
-                +91
-              </span>
-
-              <input
-                type="tel"
-                inputMode="numeric"
-                maxLength={10}
-                value={formData.ownerAlternatePhone || ''}
-                onChange={(e) =>
-                  updateField(
-                    'ownerAlternatePhone',
-                    e.target.value.replace(/\D/g, '').slice(0, 10)
-                  )
-                }
-                placeholder="Optional alternate mobile number"
-                className="w-full min-w-0 bg-white px-3 py-2.5 text-xs text-[#2B2B2A] outline-none"
-              />
-
-            </div>
-          </div>
-
-          {/* PROPERTY SOURCE */}
-          <div className="sm:col-span-2">
-
-            <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
-              Property Source <span className="text-[#731A15]">*</span>
-            </label>
-
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-
-              {PROPERTY_SOURCE_OPTIONS.map((source) => {
-                const selected = formData.propertySource === source;
-
-                return (
-                  <button
-                    key={source}
-                    type="button"
-                    onClick={() =>
-                      updateField('propertySource', source)
-                    }
-                    aria-pressed={selected}
-                    className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-                      selected
-                        ? 'border-[#731A15] bg-[#731A15] font-bold text-white'
-                        : 'border-[#E8DFD1] bg-white text-[#595957] hover:border-[#9B7B34]'
-                    }`}
-                  >
-                    {source}
-                  </button>
-                );
-              })}
-
-            </div>
-
-            {stepErrors.propertySource && (
-              <p className="mt-1 text-[11px] font-medium text-[#731A15]">
-                {stepErrors.propertySource}
-              </p>
-            )}
-
-          </div>
-
-        </div>
-      </div>
-
-      {/* FINAL PRE-SUBMIT SUMMARY */}
-      <div className="rounded-2xl border border-[#E8DFD1] bg-[#FAF7F2] p-4">
-
-        <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#9B7B34]">
-          Submission Summary (Sent to Admin Panel)
-        </h4>
-
-        <div className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
-
-          {/* PROPERTY */}
-          <div>
-            <p className="text-[#595957]">Property</p>
-
-            <p className="font-bold text-[#2B2B2A]">
-              {resolvedConfiguration || formData.configuration || '—'}
-              {' • '}
-              {formData.projectName || '—'}
-            </p>
-          </div>
-
-          {/* LOCATION */}
-          <div>
-            <p className="text-[#595957]">Location</p>
-
-            <p className="font-bold text-[#2B2B2A]">
-              {formData.locality || '—'}, {formData.city || '—'}
-            </p>
-          </div>
-
-          {/* PRICE */}
-          <div>
-            <p className="text-[#595957]">
-              {isSale ? 'Expected Price' : 'Monthly Rent'}
-            </p>
-
-            <p className="font-bold text-[#731A15]">
-              {formatCurrency(
-                Number(
-                  isSale
-                    ? formData.expectedPrice || 0
-                    : formData.monthlyRent || 0
-                )
-              )}
-            </p>
-
-            {isSale && pricePerSqFt > 0 && (
-              <p className="text-[10px] text-[#595957]">
-                ₹{pricePerSqFt.toLocaleString('en-IN')}/
-                {formData.areaUnit || ''}
-              </p>
-            )}
-          </div>
-
-          {/* OWNER & MEDIA */}
-          <div>
-            <p className="text-[#595957]">Owner & Media</p>
-
-            <p className="font-bold text-emerald-700">
-              {formData.ownerFullName || 'Owner Pending'}
-              {' • '}
-              {uploadedCount}/{activeCategories.length} Photos
-            </p>
-
-            <p className="mt-1 text-[10px] text-[#595957]">
-              {isPhoneVerified ? 'Phone Verified' : 'Phone Not Verified'}
-            </p>
-          </div>
-
-        </div>
-      </div>
-
     </div>
   );
 }

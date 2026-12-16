@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Wifi } from 'lucide-react';
 
@@ -9,32 +8,40 @@ import {
   PET_ACCOMMODATION_OPTIONS,
 } from '../../../constants/portalOptions';
 
-const WALKING_LOCATIONS = [
-  { key: 'walkMetroMins', label: 'Metro / Transit' },
-  { key: 'walkGroceryMins', label: 'Grocery / Market' },
-  { key: 'walkParkMins', label: 'Park / Garden' },
-  { key: 'walkHospitalMins', label: 'Hospital / Clinic' },
-  { key: 'walkSchoolMins', label: 'School / College' },
-  { key: 'walkBankMins', label: 'Bank / ATM' },
+const OVERLOOKING_OPTIONS = [
+  'Park / Garden',
+  'Swimming Pool',
+  'Main Road',
+  'Clubhouse',
+  'City Skyline',
 ];
 
-/* Walking distance description */
-function getWalkingText(value) {
+const WALKING_LOCATIONS = [
+  { key: 'walkMetroKm', label: 'Metro / Transit' },
+  { key: 'walkGroceryKm', label: 'Grocery / Market' },
+  { key: 'walkParkKm', label: 'Park / Garden' },
+  { key: 'walkHospitalKm', label: 'Hospital / Clinic' },
+  { key: 'walkSchoolKm', label: 'School / College' },
+  { key: 'walkBankKm', label: 'Bank / ATM' },
+];
+
+/* Format walking distance in km */
+function getWalkingDistanceText(value) {
   if (value === '' || value === null || value === undefined) {
     return '';
   }
 
-  const minutes = Number(value);
+  const km = Number(value);
 
-  if (!Number.isFinite(minutes) || minutes < 0) {
+  if (!Number.isFinite(km) || km < 0) {
     return '';
   }
 
-  if (minutes === 0) {
+  if (km === 0) {
     return 'At the property';
   }
 
-  return `${minutes} min walking distance`;
+  return `${km} km walking distance`;
 }
 
 export default function Step4AmenitiesInsights({
@@ -50,6 +57,10 @@ export default function Step4AmenitiesInsights({
 
   const lifestyleFeatures = Array.isArray(formData.lifestyleFeatures)
     ? formData.lifestyleFeatures
+    : [];
+
+  const overlooking = Array.isArray(formData.overlooking)
+    ? formData.overlooking
     : [];
 
   const petPolicy = Array.isArray(formData.petPolicy)
@@ -158,6 +169,38 @@ export default function Step4AmenitiesInsights({
 
         Piped Gas Connection Available
       </label>
+
+      {/* OVERLOOKING */}
+      <div>
+        <label className="mb-2 block text-xs font-bold text-[#2B2B2A]">
+          Overlooking
+        </label>
+
+        <div className="flex flex-wrap gap-2">
+          {OVERLOOKING_OPTIONS.map((view) => {
+            const active = overlooking.includes(view);
+
+            return (
+              <button
+                key={view}
+                type="button"
+                onClick={() =>
+                  toggleArrayItem('overlooking', view)
+                }
+                aria-pressed={active}
+                className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                  active
+                    ? 'border-[#760517] bg-[#760517]/10 text-[#760517]'
+                    : 'border-[#E8DFD1] bg-white text-[#595957] hover:border-[#760517]/50'
+                }`}
+              >
+                {active ? '✓ ' : ''}
+                {view}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       {/* SECURITY FEATURES */}
       <div>
@@ -302,14 +345,14 @@ export default function Step4AmenitiesInsights({
         </h3>
 
         <p className="mb-3 text-[11px] text-[#77716A]">
-          Enter the estimated walking time in minutes for each nearby facility.
+          Enter the estimated distance in kilometers for each nearby facility.
         </p>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
 
           {WALKING_LOCATIONS.map((item) => {
             const value = formData[item.key] ?? '';
-            const description = getWalkingText(value);
+            const description = getWalkingDistanceText(value);
 
             return (
               <div
@@ -323,12 +366,12 @@ export default function Step4AmenitiesInsights({
                 <input
                   type="number"
                   min="0"
-                  step="1"
+                  step="0.1"
                   value={value}
                   onChange={(e) =>
                     updateField(item.key, e.target.value)
                   }
-                  placeholder="Minutes"
+                  placeholder="km (e.g. 10)"
                   className="w-full rounded-lg border border-[#E8DFD1] bg-white px-3 py-2 text-xs outline-none focus:border-[#760517]"
                 />
 

@@ -1,6 +1,5 @@
-
 import React, { useState, useRef, useEffect } from 'react';
-import { IndianRupee, ChevronDown, Check } from 'lucide-react';
+import { ChevronDown, Check, ShieldCheck, FileCheck2 } from 'lucide-react';
 import { formatCurrency } from '../../../utils/formatters';
 
 const NUMBER_INPUT_CLASS =
@@ -8,6 +7,14 @@ const NUMBER_INPUT_CLASS =
 
 const AMOUNT_TEXT_CLASS =
   'mt-1 block text-[11px] leading-relaxed text-[#A57F38]';
+
+const PROPERTY_SOURCES = [
+  'Owner',
+  'Broker / Channel Partner',
+  'Builder / Developer',
+  'Relative / Friend',
+  'Other',
+];
 
 /* Indian number formatting */
 function formatIndianAmount(value) {
@@ -227,33 +234,79 @@ function DownwardSelect({
 /* Main Step 3 Component */
 export default function Step3PricingLoan({
   formData,
-  stepErrors,
+  stepErrors = {},
   updateField,
-  pricePerSqFt,
-  loanSummary,
+  pricePerSqFt = 0,
+  onSendOtp,
+  onVerifyOtp,
 }) {
   const isSale = formData.listingType === 'For Sale';
+  const [otpSent, setOtpSent] = useState(false);
 
-  const safeLoanSummary = loanSummary || {
-    emi: 0,
-    totalInterest: 0,
-    totalPayable: 0,
+  const configLabel =
+    formData.configuration === 'Custom'
+      ? formData.customConfig || 'Custom'
+      : formData.configuration || 'Config';
+
+  const propertySummaryText = [
+    configLabel,
+    formData.locality || formData.projectName || '',
+  ]
+    .filter(Boolean)
+    .join(' • ');
+
+  const locationSummaryText = [formData.locality, formData.city]
+    .filter(Boolean)
+    .join(', ');
+
+  const numericExpectedPrice = Number(
+    String(formData.expectedPrice ?? '').replace(/,/g, '')
+  );
+  const numericMonthlyRent = Number(
+    String(formData.monthlyRent ?? '').replace(/,/g, '')
+  );
+
+  const primaryPriceValue = isSale
+    ? numericExpectedPrice
+    : numericMonthlyRent;
+
+  const ownerComplete = Boolean(
+    formData.ownerName?.trim() &&
+      formData.ownerEmail?.trim() &&
+      formData.ownerPhone?.trim() &&
+      formData.propertySource
+  );
+
+  const photoCount = Array.isArray(formData.photos)
+    ? formData.photos.length
+    : Number(formData.photoCount) || 0;
+
+  const isPhoneVerified = Boolean(formData.phoneVerified);
+
+  const handleSendOtpClick = () => {
+    setOtpSent(true);
+    if (typeof onSendOtp === 'function') {
+      onSendOtp(formData.ownerPhone);
+    }
+  };
+
+  const handleVerifyOtpClick = () => {
+    updateField('phoneVerified', true);
+    if (typeof onVerifyOtp === 'function') {
+      onVerifyOtp(formData.ownerOtp);
+    }
   };
 
   return (
     <div className="space-y-6">
-
       {isSale ? (
         <>
           {/* SALE PRICING */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
             <AmountInput
               label="Expected Price (INR)"
               value={formData.expectedPrice}
-              onChange={(value) =>
-                updateField('expectedPrice', value)
-              }
+              onChange={(value) => updateField('expectedPrice', value)}
               required
               error={stepErrors.expectedPrice}
               placeholder="e.g. 1,45,00,000"
@@ -312,14 +365,13 @@ export default function Step3PricingLoan({
           {/* Price Per Square Foot */}
           {pricePerSqFt > 0 && (
             <p className="text-[11px] font-semibold text-[#A57F38]">
-              Price per {formData.areaUnit}: ₹
+              Price per {formData.areaUnit || 'sq. ft.'}: ₹
               {pricePerSqFt.toLocaleString('en-IN')}
             </p>
           )}
 
           {/* Sale Options */}
           <div className="flex flex-wrap gap-5">
-
             <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#2B2B2A]">
               <input
                 type="checkbox"
@@ -355,140 +407,22 @@ export default function Step3PricingLoan({
               />
               Parking Charges Included
             </label>
-
-          </div>
-
-          {/* HOME LOAN AND EMI */}
-          <div className="rounded-2xl border border-[#E8DFD1] bg-[#FAF7F2] p-5">
-
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-
-              <div className="flex items-center gap-2">
-                <IndianRupee className="h-4 w-4 text-[#760517]" />
-
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#760517]">
-                  Home Loan & EMI Builder
-                </h3>
-              </div>
-
-              <span className="rounded-full bg-[#760517] px-3 py-1 text-xs font-bold text-white">
-                EMI: {formatCurrency(safeLoanSummary.emi)}/mo
-              </span>
-
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-
-              {/* Loan Amount */}
-              <AmountInput
-                label="Loan Amount (INR)"
-                value={formData.loanAmount}
-                onChange={(value) =>
-                  updateField('loanAmount', value)
-                }
-                placeholder="Enter loan amount"
-              />
-
-              {/* Interest Rate */}
-              <div>
-                <label className="mb-1 block text-xs font-bold text-[#2B2B2A]">
-                  Interest Rate (% p.a.)
-                </label>
-
-                <input
-                  type="number"
-                  min="0"
-                  step="0.1"
-                  value={formData.loanInterestRate ?? ''}
-                  onChange={(e) =>
-                    updateField('loanInterestRate', e.target.value)
-                  }
-                  className={NUMBER_INPUT_CLASS}
-                  placeholder="e.g. 8.5"
-                />
-              </div>
-
-              {/* Tenure */}
-              <div>
-                <label className="mb-1 block text-xs font-bold text-[#2B2B2A]">
-                  Tenure (Years)
-                </label>
-
-                <input
-                  type="number"
-                  min="0"
-                  value={formData.loanTenureYears ?? ''}
-                  onChange={(e) =>
-                    updateField('loanTenureYears', e.target.value)
-                  }
-                  className={NUMBER_INPUT_CLASS}
-                  placeholder="e.g. 20"
-                />
-              </div>
-
-            </div>
-
-            {/* Loan Summary */}
-            <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#E8DFD1] pt-3 text-xs sm:grid-cols-2">
-
-              <div>
-                <span className="text-[#595957]">
-                  Total Interest:{' '}
-                </span>
-
-                <span className="font-bold text-[#2B2B2A]">
-                  {formatCurrency(safeLoanSummary.totalInterest)}
-                </span>
-
-                {safeLoanSummary.totalInterest > 0 && (
-                  <p className="mt-1 text-[11px] text-[#595957]">
-                    {amountToWords(
-                      Math.round(safeLoanSummary.totalInterest)
-                    )}
-                  </p>
-                )}
-              </div>
-
-              <div className="sm:text-right">
-                <span className="text-[#595957]">
-                  Total Payable:{' '}
-                </span>
-
-                <span className="font-bold text-[#760517]">
-                  {formatCurrency(safeLoanSummary.totalPayable)}
-                </span>
-
-                {safeLoanSummary.totalPayable > 0 && (
-                  <p className="mt-1 text-[11px] text-[#595957]">
-                    {amountToWords(
-                      Math.round(safeLoanSummary.totalPayable)
-                    )}
-                  </p>
-                )}
-              </div>
-
-            </div>
           </div>
         </>
       ) : (
         <>
           {/* RENTAL PRICING DETAILS */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
-            {/* Monthly Rent */}
             <AmountInput
               label="Monthly Rent (INR)"
               value={formData.monthlyRent}
-              onChange={(value) =>
-                updateField('monthlyRent', value)
-              }
+              onChange={(value) => updateField('monthlyRent', value)}
               required
               error={stepErrors.monthlyRent}
               placeholder="e.g. 25,000"
               suffix=" / month"
             />
 
-            {/* Security Deposit */}
             <AmountInput
               label="Security Deposit (INR)"
               value={formData.securityDepositAmount}
@@ -498,14 +432,12 @@ export default function Step3PricingLoan({
               placeholder="e.g. 1,00,000"
             />
 
-            {/* Maintenance Type and Amount */}
             <div className="min-w-0">
               <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
                 Maintenance Type & Amount
               </label>
 
               <div className="flex gap-2">
-
                 <DownwardSelect
                   className="w-28 shrink-0"
                   value={formData.rentMaintenanceType || 'Included'}
@@ -518,9 +450,7 @@ export default function Step3PricingLoan({
                 <input
                   type="text"
                   inputMode="numeric"
-                  value={formatIndianAmount(
-                    formData.rentMaintenanceAmount
-                  )}
+                  value={formatIndianAmount(formData.rentMaintenanceAmount)}
                   onChange={(e) =>
                     updateField(
                       'rentMaintenanceAmount',
@@ -530,7 +460,6 @@ export default function Step3PricingLoan({
                   placeholder="Enter amount"
                   className={NUMBER_INPUT_CLASS}
                 />
-
               </div>
 
               {formData.rentMaintenanceAmount !== '' &&
@@ -538,24 +467,19 @@ export default function Step3PricingLoan({
                   <>
                     <p className={AMOUNT_TEXT_CLASS}>
                       Formatted Amount: ₹
-                      {formatIndianAmount(
-                        formData.rentMaintenanceAmount
-                      )}
+                      {formatIndianAmount(formData.rentMaintenanceAmount)}
                     </p>
 
                     <p className="mt-1 text-[11px] text-[#595957]">
                       <span className="font-bold text-[#760517]">
                         In Words:{' '}
                       </span>
-                      {amountToWords(
-                        formData.rentMaintenanceAmount
-                      )}
+                      {amountToWords(formData.rentMaintenanceAmount)}
                     </p>
                   </>
                 )}
             </div>
 
-            {/* Lock-in Months */}
             <div>
               <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
                 Lock-in (Months)
@@ -573,7 +497,6 @@ export default function Step3PricingLoan({
               />
             </div>
 
-            {/* Notice Period */}
             <div>
               <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
                 Notice (Months)
@@ -590,11 +513,263 @@ export default function Step3PricingLoan({
                 className={NUMBER_INPUT_CLASS}
               />
             </div>
-
           </div>
         </>
       )}
 
+      {/* PROPERTY OWNER DETAILS & PHONE VERIFICATION */}
+      <div className="rounded-2xl border border-[#E8DFD1] bg-[#FAF7F2] p-5">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-[#760517]" />
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#760517]">
+              Property Owner Details & Phone Verification
+            </h3>
+          </div>
+
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+              isPhoneVerified
+                ? 'bg-emerald-100 text-emerald-800'
+                : 'bg-[#E8DFD1]/80 text-[#595957]'
+            }`}
+          >
+            {isPhoneVerified ? 'Phone Verified' : 'Phone Not Verified'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {/* Full Name */}
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
+              Full Name <span className="text-[#760517]">*</span>
+            </label>
+            <input
+              type="text"
+              value={formData.ownerName || ''}
+              onChange={(e) => updateField('ownerName', e.target.value)}
+              placeholder="e.g. Rajesh Kulkarni"
+              className={NUMBER_INPUT_CLASS}
+            />
+            {stepErrors.ownerName && (
+              <p className="mt-1 text-[11px] text-[#760517]">
+                {stepErrors.ownerName}
+              </p>
+            )}
+          </div>
+
+          {/* Email Address */}
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
+              Email Address <span className="text-[#760517]">*</span>
+            </label>
+            <input
+              type="email"
+              value={formData.ownerEmail || ''}
+              onChange={(e) => updateField('ownerEmail', e.target.value)}
+              placeholder="e.g. rajesh.kulkarni@example.com"
+              className={NUMBER_INPUT_CLASS}
+            />
+            {stepErrors.ownerEmail && (
+              <p className="mt-1 text-[11px] text-[#760517]">
+                {stepErrors.ownerEmail}
+              </p>
+            )}
+          </div>
+
+          {/* Phone Number (OTP Verification) */}
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
+              Phone Number (OTP Verification){' '}
+              <span className="text-[#760517]">*</span>
+            </label>
+            <div className="flex gap-2">
+              <span className="inline-flex shrink-0 items-center rounded-xl border border-[#E8DFD1] bg-white px-3 py-2.5 text-xs font-bold text-[#2B2B2A]">
+                +91
+              </span>
+              <input
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                value={formData.ownerPhone || ''}
+                onChange={(e) => {
+                  updateField(
+                    'ownerPhone',
+                    e.target.value.replace(/\D/g, '')
+                  );
+                  if (formData.phoneVerified) {
+                    updateField('phoneVerified', false);
+                  }
+                }}
+                placeholder="9876543210"
+                className={NUMBER_INPUT_CLASS}
+              />
+              <button
+                type="button"
+                onClick={handleSendOtpClick}
+                className="shrink-0 rounded-xl border border-[#760517] bg-[#760517] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#5E0412]"
+              >
+                {otpSent ? 'Resend OTP' : 'Send OTP'}
+              </button>
+            </div>
+
+            {otpSent && !isPhoneVerified && (
+              <div className="mt-2 flex items-center gap-2">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={formData.ownerOtp || ''}
+                  onChange={(e) =>
+                    updateField(
+                      'ownerOtp',
+                      e.target.value.replace(/\D/g, '')
+                    )
+                  }
+                  placeholder="Enter 6-digit OTP"
+                  className="w-36 rounded-xl border border-[#E8DFD1] bg-white px-3 py-1.5 text-xs text-[#2B2B2A] outline-none focus:border-[#760517]"
+                />
+                <button
+                  type="button"
+                  onClick={handleVerifyOtpClick}
+                  className="rounded-xl border border-[#A57F38] bg-[#A57F38] px-3 py-1.5 text-xs font-bold text-white transition hover:opacity-95"
+                >
+                  Verify OTP
+                </button>
+              </div>
+            )}
+
+            {stepErrors.ownerPhone && (
+              <p className="mt-1 text-[11px] text-[#760517]">
+                {stepErrors.ownerPhone}
+              </p>
+            )}
+          </div>
+
+          {/* Alternate Phone Number */}
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
+              Alternate Phone Number
+            </label>
+            <div className="flex gap-2">
+              <span className="inline-flex shrink-0 items-center rounded-xl border border-[#E8DFD1] bg-white px-3 py-2.5 text-xs font-bold text-[#2B2B2A]">
+                +91
+              </span>
+              <input
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                value={formData.alternatePhone || ''}
+                onChange={(e) =>
+                  updateField(
+                    'alternatePhone',
+                    e.target.value.replace(/\D/g, '')
+                  )
+                }
+                placeholder="Optional alternate mobile number"
+                className={NUMBER_INPUT_CLASS}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Property Source */}
+        <div className="mt-4">
+          <label className="mb-2 block text-xs font-bold text-[#2B2B2A]">
+            Property Source <span className="text-[#760517]">*</span>
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {PROPERTY_SOURCES.map((source) => {
+              const active = formData.propertySource === source;
+              return (
+                <button
+                  key={source}
+                  type="button"
+                  onClick={() => updateField('propertySource', source)}
+                  className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                    active
+                      ? 'border-[#760517] bg-[#760517] text-white'
+                      : 'border-[#E8DFD1] bg-white text-[#595957] hover:border-[#A57F38]'
+                  }`}
+                >
+                  {source}
+                </button>
+              );
+            })}
+          </div>
+          {stepErrors.propertySource && (
+            <p className="mt-1 text-[11px] text-[#760517]">
+              {stepErrors.propertySource}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* SUBMISSION SUMMARY (SENT TO ADMIN PANEL) */}
+      <div className="rounded-2xl border border-[#E8DFD1] bg-white p-4">
+        <div className="mb-3 flex items-center gap-2 border-b border-[#E8DFD1] pb-2.5">
+          <FileCheck2 className="h-4 w-4 text-[#A57F38]" />
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#2B2B2A]">
+            Submission Summary (Sent to Admin Panel)
+          </h3>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-[#E8DFD1]/80 bg-[#FAF7F2]/60 p-3">
+            <span className="block text-[11px] font-semibold text-[#595957]">
+              Property
+            </span>
+            <p className="mt-1 font-bold text-[#2B2B2A]">
+              {propertySummaryText || 'Not specified'}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#E8DFD1]/80 bg-[#FAF7F2]/60 p-3">
+            <span className="block text-[11px] font-semibold text-[#595957]">
+              Location
+            </span>
+            <p className="mt-1 font-bold text-[#2B2B2A]">
+              {locationSummaryText || 'Not specified'}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#E8DFD1]/80 bg-[#FAF7F2]/60 p-3">
+            <span className="block text-[11px] font-semibold text-[#595957]">
+              {isSale ? 'Expected Price' : 'Monthly Rent'}
+            </span>
+            <p className="mt-1 font-bold text-[#760517]">
+              {primaryPriceValue > 0
+                ? formatCurrency
+                  ? formatCurrency(primaryPriceValue)
+                  : `₹${formatIndianAmount(primaryPriceValue)}`
+                : 'Not specified'}
+            </p>
+            {isSale && pricePerSqFt > 0 && (
+              <p className="mt-0.5 text-[11px] font-semibold text-[#A57F38]">
+                ₹{pricePerSqFt.toLocaleString('en-IN')}/
+                {formData.areaUnit || 'sq. ft.'}
+              </p>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-[#E8DFD1]/80 bg-[#FAF7F2]/60 p-3">
+            <span className="block text-[11px] font-semibold text-[#595957]">
+              Owner & Media
+            </span>
+            <p className="mt-1 font-bold text-[#2B2B2A]">
+              {ownerComplete ? 'Owner Ready' : 'Owner Pending'} • {photoCount}
+              /7 Photos
+            </p>
+            <p
+              className={`mt-0.5 text-[11px] font-semibold ${
+                isPhoneVerified ? 'text-emerald-700' : 'text-[#760517]'
+              }`}
+            >
+              {isPhoneVerified ? 'Phone Verified' : 'Phone Not Verified'}
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
