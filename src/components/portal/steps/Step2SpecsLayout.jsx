@@ -1,376 +1,93 @@
-// import React from 'react';
-// import { Plus, Minus } from 'lucide-react';
-// import {
-//   AGE_OF_PROPERTY_OPTIONS,
-//   FURNISHING_ITEMS,
-//   PREFERRED_TENANT_OPTIONS,
-// } from '../../../constants/portalOptions';
-
-// export default function Step2SpecsLayout({
-//   formData,
-//   stepErrors,
-//   updateField,
-//   toggleArrayItem,
-//   handleBuiltUpAreaChange,
-//   handleAddFurnishingFromDropdown,
-// }) {
-//   const configs = ['1 RK', '1 BHK', '2 BHK', '3 BHK', '4 BHK', '4+ BHK', 'Custom'];
-//   const overlookingOptions = [
-//     'Park / Garden',
-//     'Swimming Pool',
-//     'Main Road',
-//     'Clubhouse',
-//     'City Skyline',
-//   ];
-
-//   const renderCounter = (label, field) => (
-//     <div className="flex items-center justify-between rounded-xl border border-[#E8DFD1] bg-white px-3.5 py-2.5">
-//       <span className="text-xs font-semibold text-[#2B2B2A]">{label}</span>
-//       <div className="flex items-center gap-2">
-//         <button
-//           type="button"
-//           onClick={() => updateField(field, Math.max(0, Number(formData[field]) - 1))}
-//           className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#E8DFD1] bg-[#FAF7F2] text-[#595957] hover:border-[#760517]"
-//         >
-//           <Minus className="h-3.5 w-3.5" />
-//         </button>
-//         <span className="w-5 text-center text-xs font-bold text-[#760517]">
-//           {formData[field]}
-//         </span>
-//         <button
-//           type="button"
-//           onClick={() => updateField(field, Number(formData[field]) + 1)}
-//           className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#E8DFD1] bg-[#FAF7F2] text-[#595957] hover:border-[#760517]"
-//         >
-//           <Plus className="h-3.5 w-3.5" />
-//         </button>
-//       </div>
-//     </div>
-//   );
-
-//   return (
-//     <div className="space-y-6">
-//       {/* Configuration */}
-//       <div>
-//         <label className="mb-2 block text-xs font-bold text-[#2B2B2A]">
-//           Configuration <span className="text-[#760517]">*</span>
-//         </label>
-//         <div className="flex flex-wrap gap-2">
-//           {configs.map((cfg) => (
-//             <button
-//               key={cfg}
-//               type="button"
-//               onClick={() => updateField('configuration', cfg)}
-//               className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
-//                 formData.configuration === cfg
-//                   ? 'border-[#760517] bg-[#760517] text-white'
-//                   : 'border-[#E8DFD1] bg-white text-[#595957] hover:border-[#A57F38]'
-//               }`}
-//             >
-//               {cfg}
-//             </button>
-//           ))}
-//         </div>
-
-//         {formData.configuration === 'Custom' && (
-//           <div className="mt-3 max-w-xs">
-//             <input
-//               type="text"
-//               value={formData.customConfig}
-//               onChange={(e) => updateField('customConfig', e.target.value)}
-//               placeholder="e.g. 1.5 BHK or Studio Loft"
-//               className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3.5 py-2 text-xs outline-none focus:border-[#760517]"
-//             />
-//             {stepErrors.customConfig && (
-//               <p className="mt-1 text-[11px] text-[#760517]">{stepErrors.customConfig}</p>
-//             )}
-//           </div>
-//         )}
-//       </div>
-
-//       {/* Area Specifications */}
-//       <div className="rounded-2xl border border-[#E8DFD1] bg-[#FAF7F2]/60 p-4">
-//         <div className="mb-3 flex items-center justify-between">
-//           <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#A57F38]">
-//             Area Specifications
-//           </h3>
-//           <select
-//             value={formData.areaUnit}
-//             onChange={(e) => updateField('areaUnit', e.target.value)}
-//             className="rounded-lg border border-[#E8DFD1] bg-white px-2.5 py-1 text-xs font-semibold text-[#2B2B2A]"
-//           >
-//             <option value="sq. ft.">sq. ft.</option>
-//             <option value="sq. m.">sq. m.</option>
-//             <option value="sq. yd.">sq. yd.</option>
-//           </select>
-//         </div>
-
-//         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-//           <div>
-//             <label className="mb-1 block text-xs font-bold text-[#2B2B2A]">
-//               Carpet Area <span className="text-[#760517]">*</span>
-//             </label>
-//             <input
-//               type="number"
-//               value={formData.carpetArea}
-//               onChange={(e) => updateField('carpetArea', e.target.value)}
-//               className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3 py-2 text-xs outline-none focus:border-[#760517]"
-//             />
-//             {stepErrors.carpetArea && (
-//               <p className="mt-1 text-[11px] text-[#760517]">{stepErrors.carpetArea}</p>
-//             )}
-//           </div>
-
-//           <div>
-//             <label className="mb-1 block text-xs font-bold text-[#2B2B2A]">Built-up Area</label>
-//             <input
-//               type="number"
-//               value={formData.builtUpArea}
-//               onChange={(e) => handleBuiltUpAreaChange(e.target.value)}
-//               className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3 py-2 text-xs outline-none focus:border-[#760517]"
-//             />
-//           </div>
-
-//           <div>
-//             <label className="mb-1 block text-xs font-bold text-[#2B2B2A]">
-//               Super Built-up (Auto 1.2×)
-//             </label>
-//             <input
-//               type="number"
-//               value={formData.superBuiltUpArea}
-//               onChange={(e) => updateField('superBuiltUpArea', e.target.value)}
-//               className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3 py-2 text-xs outline-none focus:border-[#760517]"
-//             />
-//           </div>
-//         </div>
-//       </div>
-
-//       {/* Room Details */}
-//       <div>
-//         <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-[#A57F38]">
-//           Room Details & Extra Spaces
-//         </h3>
-//         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-//           {renderCounter('Bedrooms', 'bedrooms')}
-//           {renderCounter('Bathrooms', 'bathrooms')}
-//           {renderCounter('Balconies', 'balconies')}
-//         </div>
-
-//         <div className="mt-3 flex flex-wrap gap-2">
-//           {[
-//             { key: 'studyRoom', label: 'Study Room' },
-//             { key: 'poojaRoom', label: 'Pooja Room' },
-//             { key: 'servantRoom', label: 'Servant Room' },
-//             { key: 'storeRoom', label: 'Store Room' },
-//           ].map((room) => (
-//             <button
-//               key={room.key}
-//               type="button"
-//               onClick={() => updateField(room.key, !formData[room.key])}
-//               className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-//                 formData[room.key]
-//                   ? 'border-[#760517] bg-[#760517]/10 text-[#760517]'
-//                   : 'border-[#E8DFD1] bg-white text-[#595957]'
-//               }`}
-//             >
-//               {formData[room.key] ? '✓ ' : '+ '}
-//               {room.label}
-//             </button>
-//           ))}
-//         </div>
-//       </div>
-
-//       {/* Furnishing */}
-//       <div className="border-t border-[#E8DFD1] pt-5">
-//         <label className="mb-2 block text-xs font-bold text-[#2B2B2A]">Furnishing Status</label>
-//         <div className="grid grid-cols-3 gap-2.5">
-//           {['Unfurnished', 'Semi-Furnished', 'Fully Furnished'].map((status) => (
-//             <button
-//               key={status}
-//               type="button"
-//               onClick={() => updateField('furnishingStatus', status)}
-//               className={`rounded-xl border px-3 py-2.5 text-xs font-bold transition ${
-//                 formData.furnishingStatus === status
-//                   ? 'border-[#760517] bg-[#760517] text-white'
-//                   : 'border-[#E8DFD1] bg-white text-[#595957]'
-//               }`}
-//             >
-//               {status}
-//             </button>
-//           ))}
-//         </div>
-
-//         <div className="mt-3 flex flex-wrap items-center gap-2">
-//           <select
-//             value={formData.selectedFurnishingDropdown}
-//             onChange={(e) => handleAddFurnishingFromDropdown(e.target.value)}
-//             className="rounded-xl border border-[#E8DFD1] bg-white px-3 py-2 text-xs text-[#2B2B2A]"
-//           >
-//             {FURNISHING_ITEMS.map((item) => (
-//               <option key={item} value={item}>
-//                 {item}
-//               </option>
-//             ))}
-//           </select>
-//           <span className="text-[11px] text-[#595957]">
-//             Quick-add or toggle included furnishings below:
-//           </span>
-//         </div>
-
-//         <div className="mt-2.5 flex flex-wrap gap-2">
-//           {FURNISHING_ITEMS.map((item) => {
-//             const active = formData.furnishingItems.includes(item);
-//             return (
-//               <button
-//                 key={item}
-//                 type="button"
-//                 onClick={() => toggleArrayItem('furnishingItems', item)}
-//                 className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
-//                   active
-//                     ? 'border-[#A57F38] bg-[#A57F38]/15 text-[#760517]'
-//                     : 'border-[#E8DFD1] bg-white text-[#595957]'
-//                 }`}
-//               >
-//                 {active ? '✓ ' : ''}
-//                 {item}
-//               </button>
-//             );
-//           })}
-//         </div>
-//       </div>
-
-//       {/* Age, Possession, Facing & Overlooking */}
-//       <div className="grid grid-cols-1 gap-4 border-t border-[#E8DFD1] pt-5 sm:grid-cols-3">
-//         <div>
-//           <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
-//             Age of Property
-//           </label>
-//           <select
-//             value={formData.propertyAge}
-//             onChange={(e) => updateField('propertyAge', e.target.value)}
-//             className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3 py-2.5 text-xs outline-none focus:border-[#760517]"
-//           >
-//             {AGE_OF_PROPERTY_OPTIONS.map((opt) => (
-//               <option key={opt} value={opt}>
-//                 {opt}
-//               </option>
-//             ))}
-//           </select>
-//         </div>
-
-//         <div>
-//           <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
-//             Available From
-//           </label>
-//           <input
-//             type="date"
-//             value={formData.availableFrom}
-//             onChange={(e) => updateField('availableFrom', e.target.value)}
-//             className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3 py-2.5 text-xs outline-none focus:border-[#760517]"
-//           />
-//         </div>
-
-//         <div>
-//           <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
-//             Entrance Facing
-//           </label>
-//           <select
-//             value={formData.entranceFacing}
-//             onChange={(e) => updateField('entranceFacing', e.target.value)}
-//             className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3 py-2.5 text-xs outline-none focus:border-[#760517]"
-//           >
-//             {['East', 'North', 'North-East', 'West', 'South', 'South-East'].map((dir) => (
-//               <option key={dir} value={dir}>
-//                 {dir}
-//               </option>
-//             ))}
-//           </select>
-//         </div>
-//       </div>
-
-//       {/* Overlooking & Preferred Tenants */}
-//       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-//         <div>
-//           <label className="mb-2 block text-xs font-bold text-[#2B2B2A]">Overlooking</label>
-//           <div className="flex flex-wrap gap-2">
-//             {overlookingOptions.map((view) => {
-//               const active = formData.overlooking.includes(view);
-//               return (
-//                 <button
-//                   key={view}
-//                   type="button"
-//                   onClick={() => toggleArrayItem('overlooking', view)}
-//                   className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${
-//                     active
-//                       ? 'border-[#760517] bg-[#760517]/10 text-[#760517]'
-//                       : 'border-[#E8DFD1] bg-white text-[#595957]'
-//                   }`}
-//                 >
-//                   {view}
-//                 </button>
-//               );
-//             })}
-//           </div>
-//         </div>
-
-//         <div>
-//           <label className="mb-2 block text-xs font-bold text-[#2B2B2A]">
-//             Preferred Buyers / Tenants
-//           </label>
-//           <div className="flex flex-wrap gap-2">
-//             {PREFERRED_TENANT_OPTIONS.map((tenant) => {
-//               const active = formData.preferredTenants.includes(tenant);
-//               return (
-//                 <button
-//                   key={tenant}
-//                   type="button"
-//                   onClick={() => toggleArrayItem('preferredTenants', tenant)}
-//                   className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${
-//                     active
-//                       ? 'border-[#760517] bg-[#760517]/10 text-[#760517]'
-//                       : 'border-[#E8DFD1] bg-white text-[#595957]'
-//                   }`}
-//                 >
-//                   {tenant}
-//                 </button>
-//               );
-//             })}
-//           </div>
-//         </div>
-//       </div>
-
-//       {/* Parking */}
-//       <div className="border-t border-[#E8DFD1] pt-5">
-//         <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-[#A57F38]">
-//           Parking & EV Readiness
-//         </h3>
-//         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-//           {renderCounter('Covered Car', 'coveredCarParking')}
-//           {renderCounter('Covered Bike', 'coveredBikeParking')}
-//           {renderCounter('Open Parking', 'openParking')}
-//         </div>
-//         <label className="mt-3 inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#2B2B2A]">
-//           <input
-//             type="checkbox"
-//             checked={formData.evCharging}
-//             onChange={(e) => updateField('evCharging', e.target.checked)}
-//             className="h-4 w-4 accent-[#760517]"
-//           />
-//           EV Charging Point Available
-//         </label>
-//       </div>
-//     </div>
-//   );
-// }
-
-
-import React from 'react';
-import { Plus, Minus } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Plus, Minus, ChevronDown, Check } from 'lucide-react';
 import {
   AGE_OF_PROPERTY_OPTIONS,
   FURNISHING_ITEMS,
   PREFERRED_TENANT_OPTIONS,
 } from '../../../constants/portalOptions';
+
+const FURNISHING_STATUS_OPTIONS = [
+  'Unfurnished',
+  'Semi-Furnished',
+  'Fully Furnished',
+];
+
+const SEMI_FURNISHED_ITEMS = [
+  'Modular Kitchen',
+  'Wardrobes',
+  'Geysers',
+  'Water Purifier (RO)',
+];
+
+const getFurnishingItemsByStatus = (status) => {
+  if (status === 'Unfurnished') return [];
+  if (status === 'Semi-Furnished') {
+    return FURNISHING_ITEMS.filter((item) =>
+      SEMI_FURNISHED_ITEMS.includes(item)
+    );
+  }
+  if (status === 'Fully Furnished') {
+    return [...FURNISHING_ITEMS];
+  }
+  return [];
+};
+
+const CONFIG_ROOM_DEFAULTS = {
+  '1 RK': {
+    bedrooms: 1,
+    bathrooms: 1,
+    balconies: 0,
+    studyRoom: false,
+    poojaRoom: false,
+    servantRoom: false,
+    storeRoom: false,
+  },
+  '1 BHK': {
+    bedrooms: 1,
+    bathrooms: 1,
+    balconies: 1,
+    studyRoom: false,
+    poojaRoom: false,
+    servantRoom: false,
+    storeRoom: false,
+  },
+  '2 BHK': {
+    bedrooms: 2,
+    bathrooms: 2,
+    balconies: 1,
+    studyRoom: false,
+    poojaRoom: false,
+    servantRoom: false,
+    storeRoom: false,
+  },
+  '3 BHK': {
+    bedrooms: 3,
+    bathrooms: 3,
+    balconies: 2,
+    studyRoom: false,
+    poojaRoom: false,
+    servantRoom: false,
+    storeRoom: false,
+  },
+  '4 BHK': {
+    bedrooms: 4,
+    bathrooms: 4,
+    balconies: 2,
+    studyRoom: false,
+    poojaRoom: false,
+    servantRoom: false,
+    storeRoom: false,
+  },
+  '4+ BHK': {
+    bedrooms: 5,
+    bathrooms: 5,
+    balconies: 3,
+    studyRoom: false,
+    poojaRoom: false,
+    servantRoom: false,
+    storeRoom: false,
+  },
+};
 
 export default function Step2SpecsLayout({
   formData,
@@ -378,10 +95,83 @@ export default function Step2SpecsLayout({
   updateField,
   toggleArrayItem,
   handleBuiltUpAreaChange,
-  handleAddFurnishingFromDropdown,
 }) {
+  const [isFurnishingStatusOpen, setIsFurnishingStatusOpen] = useState(false);
+  const [isFurnishingItemsOpen, setIsFurnishingItemsOpen] = useState(false);
+  const [isTenantDropdownOpen, setIsTenantDropdownOpen] = useState(false);
+
+  const furnishingStatusRef = useRef(null);
+  const furnishingItemsRef = useRef(null);
+  const tenantDropdownRef = useRef(null);
+
   const configs = ['1 RK', '1 BHK', '2 BHK', '3 BHK', '4 BHK', '4+ BHK', 'Custom'];
   const dietaryOptions = ['Veg Only', 'Non-Veg Allowed', 'No Preference'];
+
+  const activeConfigLabel =
+    formData.configuration === 'Custom'
+      ? formData.customConfig?.trim() || 'Custom'
+      : formData.configuration;
+
+  const handleConfigChange = (cfg) => {
+    updateField('configuration', cfg);
+
+    const preset = CONFIG_ROOM_DEFAULTS[cfg];
+    if (preset) {
+      Object.entries(preset).forEach(([field, value]) => {
+        updateField(field, value);
+      });
+    }
+  };
+
+  const handleCustomConfigChange = (val) => {
+    updateField('customConfig', val);
+
+    const match = val.match(/(\d+(\.\d+)?)/);
+    if (match) {
+      const parsed = parseFloat(match[1]);
+      if (!Number.isNaN(parsed)) {
+        updateField('bedrooms', Math.floor(parsed));
+        updateField('studyRoom', parsed % 1 !== 0);
+      }
+    }
+  };
+
+  const handleFurnishingStatusChange = (status) => {
+    updateField('furnishingStatus', status);
+    updateField('furnishingItems', getFurnishingItemsByStatus(status));
+    setIsFurnishingStatusOpen(false);
+  };
+
+  // Close custom dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        furnishingStatusRef.current &&
+        !furnishingStatusRef.current.contains(event.target)
+      ) {
+        setIsFurnishingStatusOpen(false);
+      }
+
+      if (
+        furnishingItemsRef.current &&
+        !furnishingItemsRef.current.contains(event.target)
+      ) {
+        setIsFurnishingItemsOpen(false);
+      }
+
+      if (
+        tenantDropdownRef.current &&
+        !tenantDropdownRef.current.contains(event.target)
+      ) {
+        setIsTenantDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   const renderCounter = (label, field) => (
     <div className="flex items-center justify-between rounded-xl border border-[#E8DFD1] bg-white px-3.5 py-2.5">
@@ -412,15 +202,23 @@ export default function Step2SpecsLayout({
     <div className="space-y-6">
       {/* Configuration */}
       <div>
-        <label className="mb-2 block text-xs font-bold text-[#2B2B2A]">
-          Configuration <span className="text-[#760517]">*</span>
-        </label>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <label className="block text-xs font-bold text-[#2B2B2A]">
+            Configuration <span className="text-[#760517]">*</span>
+          </label>
+          {activeConfigLabel && (
+            <span className="rounded-lg border border-[#E8DFD1] bg-[#FAF7F2] px-2.5 py-1 text-[11px] font-bold text-[#760517]">
+              Room Configuration: {activeConfigLabel}
+            </span>
+          )}
+        </div>
+
         <div className="flex flex-wrap gap-2">
           {configs.map((cfg) => (
             <button
               key={cfg}
               type="button"
-              onClick={() => updateField('configuration', cfg)}
+              onClick={() => handleConfigChange(cfg)}
               className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
                 formData.configuration === cfg
                   ? 'border-[#760517] bg-[#760517] text-white'
@@ -436,11 +234,16 @@ export default function Step2SpecsLayout({
           <div className="mt-3 max-w-xs">
             <input
               type="text"
-              value={formData.customConfig}
-              onChange={(e) => updateField('customConfig', e.target.value)}
-              placeholder="e.g. 1.5 BHK or Studio Loft"
+              value={formData.customConfig || ''}
+              onChange={(e) => handleCustomConfigChange(e.target.value)}
+              placeholder="e.g. 2.5 BHK, 1.5 BHK or Studio Loft"
               className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3.5 py-2 text-xs outline-none focus:border-[#760517]"
             />
+            {formData.customConfig?.trim() && (
+              <p className="mt-1.5 text-[11px] font-semibold text-[#760517]">
+                Added Custom Room Configuration: {formData.customConfig}
+              </p>
+            )}
             {stepErrors.customConfig && (
               <p className="mt-1 text-[11px] text-[#760517]">{stepErrors.customConfig}</p>
             )}
@@ -507,9 +310,17 @@ export default function Step2SpecsLayout({
 
       {/* Room Details */}
       <div>
-        <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-[#A57F38]">
-          Room Details & Extra Spaces
-        </h3>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#A57F38]">
+            Room Details & Extra Spaces
+          </h3>
+          {activeConfigLabel && (
+            <span className="text-[11px] font-bold text-[#760517]">
+              Configuration: {activeConfigLabel}
+            </span>
+          )}
+        </div>
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {renderCounter('Bedrooms', 'bedrooms')}
           {renderCounter('Bathrooms', 'bathrooms')}
@@ -541,61 +352,126 @@ export default function Step2SpecsLayout({
       </div>
 
       {/* Furnishing */}
-      <div className="border-t border-[#E8DFD1] pt-5">
-        <label className="mb-2 block text-xs font-bold text-[#2B2B2A]">Furnishing Status</label>
-        <div className="grid grid-cols-3 gap-2.5">
-          {['Unfurnished', 'Semi-Furnished', 'Fully Furnished'].map((status) => (
-            <button
-              key={status}
-              type="button"
-              onClick={() => updateField('furnishingStatus', status)}
-              className={`rounded-xl border px-3 py-2.5 text-xs font-bold transition ${
-                formData.furnishingStatus === status
-                  ? 'border-[#760517] bg-[#760517] text-white'
-                  : 'border-[#E8DFD1] bg-white text-[#595957]'
-              }`}
-            >
-              {status}
-            </button>
-          ))}
-        </div>
+      <div className="grid grid-cols-1 gap-4 border-t border-[#E8DFD1] pt-5 sm:grid-cols-2">
+        {/* Furnishing Status Custom Dropdown */}
+        <div ref={furnishingStatusRef} className="relative">
+          <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
+            Furnishing Status
+          </label>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <select
-            value={formData.selectedFurnishingDropdown}
-            onChange={(e) => handleAddFurnishingFromDropdown(e.target.value)}
-            className="rounded-xl border border-[#E8DFD1] bg-white px-3 py-2 text-xs text-[#2B2B2A]"
+          <button
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={isFurnishingStatusOpen}
+            onClick={() => setIsFurnishingStatusOpen((prev) => !prev)}
+            className={`flex w-full items-center justify-between rounded-xl border bg-white px-3.5 py-2.5 text-left text-xs outline-none transition-colors ${
+              isFurnishingStatusOpen ? 'border-[#760517]' : 'border-[#E8DFD1]'
+            }`}
           >
-            {FURNISHING_ITEMS.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
-          <span className="text-[11px] text-[#595957]">
-            Quick-add or toggle included furnishings below:
-          </span>
+            <span
+              className={
+                formData.furnishingStatus ? 'text-[#2B2B2A]' : 'text-[#8C8275]'
+              }
+            >
+              {formData.furnishingStatus || 'Select furnishing status'}
+            </span>
+
+            <ChevronDown
+              className={`ml-2 h-4 w-4 shrink-0 text-[#7A7267] transition-transform duration-200 ${
+                isFurnishingStatusOpen ? 'rotate-180 text-[#760517]' : ''
+              }`}
+            />
+          </button>
+
+          {isFurnishingStatusOpen && (
+            <ul
+              role="listbox"
+              className="absolute left-0 top-full z-50 mt-1.5 max-h-56 w-full overflow-y-auto rounded-xl border border-[#E8DFD1] bg-white py-1 shadow-lg"
+            >
+              {FURNISHING_STATUS_OPTIONS.map((status) => {
+                const isSelected = formData.furnishingStatus === status;
+                return (
+                  <li key={status} role="option" aria-selected={isSelected}>
+                    <button
+                      type="button"
+                      onClick={() => handleFurnishingStatusChange(status)}
+                      className={`flex w-full items-center justify-between px-3.5 py-2 text-left text-xs transition-colors ${
+                        isSelected
+                          ? 'bg-[#FAF7F2] font-bold text-[#760517]'
+                          : 'text-[#2B2B2A] hover:bg-[#FAF7F2]/70'
+                      }`}
+                    >
+                      <span>{status}</span>
+                      {isSelected && <Check className="h-3.5 w-3.5 text-[#760517]" />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
 
-        <div className="mt-2.5 flex flex-wrap gap-2">
-          {FURNISHING_ITEMS.map((item) => {
-            const active = formData.furnishingItems.includes(item);
-            return (
-              <button
-                key={item}
-                type="button"
-                onClick={() => toggleArrayItem('furnishingItems', item)}
-                className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
-                  active
-                    ? 'border-[#A57F38] bg-[#A57F38]/15 text-[#760517]'
-                    : 'border-[#E8DFD1] bg-white text-[#595957]'
-                }`}
-              >
-                {active ? '✓ ' : ''}
-                {item}
-              </button>
-            );
-          })}
+        {/* Included Furnishings Multi-Select Dropdown */}
+        <div ref={furnishingItemsRef} className="relative">
+          <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
+            Included Furnishings
+          </label>
+
+          <button
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={isFurnishingItemsOpen}
+            onClick={() => setIsFurnishingItemsOpen((prev) => !prev)}
+            className={`flex w-full items-center justify-between rounded-xl border bg-white px-3.5 py-2.5 text-left text-xs outline-none transition-colors ${
+              isFurnishingItemsOpen ? 'border-[#760517]' : 'border-[#E8DFD1]'
+            }`}
+          >
+            <span
+              className={
+                formData.furnishingItems?.length > 0
+                  ? 'truncate text-[#2B2B2A]'
+                  : 'text-[#8C8275]'
+              }
+            >
+              {formData.furnishingItems?.length > 0
+                ? formData.furnishingItems.join(', ')
+                : 'Select included furnishings'}
+            </span>
+
+            <ChevronDown
+              className={`ml-2 h-4 w-4 shrink-0 text-[#7A7267] transition-transform duration-200 ${
+                isFurnishingItemsOpen ? 'rotate-180 text-[#760517]' : ''
+              }`}
+            />
+          </button>
+
+          {isFurnishingItemsOpen && (
+            <ul
+              role="listbox"
+              aria-multiselectable="true"
+              className="absolute left-0 top-full z-50 mt-1.5 max-h-56 w-full overflow-y-auto rounded-xl border border-[#E8DFD1] bg-white py-1 shadow-lg"
+            >
+              {FURNISHING_ITEMS.map((item) => {
+                const active = formData.furnishingItems.includes(item);
+                return (
+                  <li key={item} role="option" aria-selected={active}>
+                    <button
+                      type="button"
+                      onClick={() => toggleArrayItem('furnishingItems', item)}
+                      className={`flex w-full items-center justify-between px-3.5 py-2 text-left text-xs transition-colors ${
+                        active
+                          ? 'bg-[#FAF7F2] font-bold text-[#760517]'
+                          : 'text-[#2B2B2A] hover:bg-[#FAF7F2]/70'
+                      }`}
+                    >
+                      <span>{item}</span>
+                      {active && <Check className="h-3.5 w-3.5 text-[#760517]" />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       </div>
 
@@ -675,29 +551,67 @@ export default function Step2SpecsLayout({
           </div>
         </div>
 
-        <div>
-          <label className="mb-2 block text-xs font-bold text-[#2B2B2A]">
+        {/* Preferred Buyers / Tenants Multi-Select Dropdown */}
+        <div ref={tenantDropdownRef} className="relative">
+          <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
             Preferred Buyers / Tenants
           </label>
-          <div className="flex flex-wrap gap-2">
-            {PREFERRED_TENANT_OPTIONS.map((tenant) => {
-              const active = formData.preferredTenants.includes(tenant);
-              return (
-                <button
-                  key={tenant}
-                  type="button"
-                  onClick={() => toggleArrayItem('preferredTenants', tenant)}
-                  className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${
-                    active
-                      ? 'border-[#760517] bg-[#760517]/10 text-[#760517]'
-                      : 'border-[#E8DFD1] bg-white text-[#595957]'
-                  }`}
-                >
-                  {tenant}
-                </button>
-              );
-            })}
-          </div>
+
+          <button
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={isTenantDropdownOpen}
+            onClick={() => setIsTenantDropdownOpen((prev) => !prev)}
+            className={`flex w-full items-center justify-between rounded-xl border bg-white px-3.5 py-2.5 text-left text-xs outline-none transition-colors ${
+              isTenantDropdownOpen ? 'border-[#760517]' : 'border-[#E8DFD1]'
+            }`}
+          >
+            <span
+              className={
+                formData.preferredTenants?.length > 0
+                  ? 'truncate text-[#2B2B2A]'
+                  : 'text-[#8C8275]'
+              }
+            >
+              {formData.preferredTenants?.length > 0
+                ? formData.preferredTenants.join(', ')
+                : 'Select preferred buyers / tenants'}
+            </span>
+
+            <ChevronDown
+              className={`ml-2 h-4 w-4 shrink-0 text-[#7A7267] transition-transform duration-200 ${
+                isTenantDropdownOpen ? 'rotate-180 text-[#760517]' : ''
+              }`}
+            />
+          </button>
+
+          {isTenantDropdownOpen && (
+            <ul
+              role="listbox"
+              aria-multiselectable="true"
+              className="absolute left-0 top-full z-50 mt-1.5 max-h-56 w-full overflow-y-auto rounded-xl border border-[#E8DFD1] bg-white py-1 shadow-lg"
+            >
+              {PREFERRED_TENANT_OPTIONS.map((tenant) => {
+                const active = formData.preferredTenants.includes(tenant);
+                return (
+                  <li key={tenant} role="option" aria-selected={active}>
+                    <button
+                      type="button"
+                      onClick={() => toggleArrayItem('preferredTenants', tenant)}
+                      className={`flex w-full items-center justify-between px-3.5 py-2 text-left text-xs transition-colors ${
+                        active
+                          ? 'bg-[#FAF7F2] font-bold text-[#760517]'
+                          : 'text-[#2B2B2A] hover:bg-[#FAF7F2]/70'
+                      }`}
+                    >
+                      <span>{tenant}</span>
+                      {active && <Check className="h-3.5 w-3.5 text-[#760517]" />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       </div>
 

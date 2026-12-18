@@ -16,6 +16,36 @@ const PROPERTY_SOURCES = [
   'Other',
 ];
 
+/* Reusable owner-details validator for parent forms */
+export function validateOwnerDetails(data = {}, existingErrors = {}) {
+  const errors = { ...existingErrors };
+
+  if (!data.ownerName?.trim()) {
+    errors.ownerName = 'Full name is required.';
+  }
+
+  if (!data.ownerEmail?.trim()) {
+    errors.ownerEmail = 'Email address is required.';
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.ownerEmail.trim())) {
+    errors.ownerEmail = 'Enter a valid email address.';
+  }
+
+  const cleanPhone = String(data.ownerPhone || '').replace(/\D/g, '');
+  if (!cleanPhone) {
+    errors.ownerPhone = 'Phone number is required.';
+  } else if (!/^\d{10}$/.test(cleanPhone)) {
+    errors.ownerPhone = 'Enter a valid 10-digit phone number.';
+  } else if (!data.phoneVerified) {
+    errors.ownerPhone = 'Please verify your phone number via OTP.';
+  }
+
+  if (!data.propertySource) {
+    errors.propertySource = 'Please select a property source.';
+  }
+
+  return errors;
+}
+
 /* Indian number formatting */
 function formatIndianAmount(value) {
   if (value === null || value === undefined || value === '') return '';
@@ -242,6 +272,7 @@ export default function Step3PricingLoan({
 }) {
   const isSale = formData.listingType === 'For Sale';
   const [otpSent, setOtpSent] = useState(false);
+  const [localOwnerError, setLocalOwnerError] = useState('');
 
   const configLabel =
     formData.configuration === 'Custom'
@@ -273,7 +304,7 @@ export default function Step3PricingLoan({
   const ownerComplete = Boolean(
     formData.ownerName?.trim() &&
       formData.ownerEmail?.trim() &&
-      formData.ownerPhone?.trim() &&
+      /^\d{10}$/.test(String(formData.ownerPhone || '').trim()) &&
       formData.propertySource
   );
 
@@ -284,18 +315,34 @@ export default function Step3PricingLoan({
   const isPhoneVerified = Boolean(formData.phoneVerified);
 
   const handleSendOtpClick = () => {
+    const cleanPhone = String(formData.ownerPhone || '').replace(/\D/g, '');
+    if (!/^\d{10}$/.test(cleanPhone)) {
+      setLocalOwnerError('Enter a valid 10-digit phone number before sending OTP.');
+      return;
+    }
+
+    setLocalOwnerError('');
     setOtpSent(true);
     if (typeof onSendOtp === 'function') {
-      onSendOtp(formData.ownerPhone);
+      onSendOtp(cleanPhone);
     }
   };
 
   const handleVerifyOtpClick = () => {
+    const otpValue = String(formData.ownerOtp || '').trim();
+    if (otpValue.length < 4) {
+      setLocalOwnerError('Enter the OTP sent to your phone number.');
+      return;
+    }
+
+    setLocalOwnerError('');
     updateField('phoneVerified', true);
     if (typeof onVerifyOtp === 'function') {
-      onVerifyOtp(formData.ownerOtp);
+      onVerifyOtp(otpValue);
     }
   };
+
+  const phoneErrorMessage = stepErrors.ownerPhone || localOwnerError;
 
   return (
     <div className="space-y-6">
@@ -546,6 +593,7 @@ export default function Step3PricingLoan({
             </label>
             <input
               type="text"
+              required
               value={formData.ownerName || ''}
               onChange={(e) => updateField('ownerName', e.target.value)}
               placeholder="e.g. Rajesh Kulkarni"
@@ -565,6 +613,7 @@ export default function Step3PricingLoan({
             </label>
             <input
               type="email"
+              required
               value={formData.ownerEmail || ''}
               onChange={(e) => updateField('ownerEmail', e.target.value)}
               placeholder="e.g. rajesh.kulkarni@example.com"
@@ -591,6 +640,7 @@ export default function Step3PricingLoan({
                 type="tel"
                 inputMode="numeric"
                 maxLength={10}
+                required
                 value={formData.ownerPhone || ''}
                 onChange={(e) => {
                   updateField(
@@ -599,6 +649,9 @@ export default function Step3PricingLoan({
                   );
                   if (formData.phoneVerified) {
                     updateField('phoneVerified', false);
+                  }
+                  if (localOwnerError) {
+                    setLocalOwnerError('');
                   }
                 }}
                 placeholder="9876543210"
@@ -620,12 +673,15 @@ export default function Step3PricingLoan({
                   inputMode="numeric"
                   maxLength={6}
                   value={formData.ownerOtp || ''}
-                  onChange={(e) =>
+                  onChange={(e) => {
                     updateField(
                       'ownerOtp',
                       e.target.value.replace(/\D/g, '')
-                    )
-                  }
+                    );
+                    if (localOwnerError) {
+                      setLocalOwnerError('');
+                    }
+                  }}
                   placeholder="Enter 6-digit OTP"
                   className="w-36 rounded-xl border border-[#E8DFD1] bg-white px-3 py-1.5 text-xs text-[#2B2B2A] outline-none focus:border-[#760517]"
                 />
@@ -639,9 +695,9 @@ export default function Step3PricingLoan({
               </div>
             )}
 
-            {stepErrors.ownerPhone && (
+            {phoneErrorMessage && (
               <p className="mt-1 text-[11px] text-[#760517]">
-                {stepErrors.ownerPhone}
+                {phoneErrorMessage}
               </p>
             )}
           </div>

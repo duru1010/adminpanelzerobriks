@@ -394,23 +394,17 @@
 //   );
 // }
 
-
 import React, { useState, useRef, useEffect } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 import { SUB_TYPES_BY_CATEGORY } from '../../../constants/portalOptions';
 
-const NON_RESIDENTIAL_FLOOR_OPTIONS = [
+const NON_RESIDENTIAL_PREFIX_OPTIONS = [
   'Basement',
   'Lower Ground',
   'Ground Floor',
   'Upper Ground Floor',
   'Mezzanine Floor',
-  ...Array.from({ length: 50 }, (_, i) => String(i + 1)),
 ];
-
-const RESIDENTIAL_FLOOR_OPTIONS = Array.from({ length: 50 }, (_, i) =>
-  String(i + 1)
-);
 
 export default function Step1DetailsLocation({
   formData,
@@ -425,9 +419,16 @@ export default function Step1DetailsLocation({
   const isResidential =
     formData.propertyCategory?.toLowerCase() === 'residential';
 
+  const totalFloorsNum = parseInt(formData.totalFloors, 10);
+
+  const numericFloorOptions =
+    totalFloorsNum > 0
+      ? Array.from({ length: totalFloorsNum }, (_, i) => String(i + 1))
+      : [];
+
   const floorOptions = isResidential
-    ? RESIDENTIAL_FLOOR_OPTIONS
-    : NON_RESIDENTIAL_FLOOR_OPTIONS;
+    ? numericFloorOptions
+    : [...NON_RESIDENTIAL_PREFIX_OPTIONS, ...numericFloorOptions];
 
   const handleCategoryChange = (category) => {
     updateField('propertyCategory', category);
@@ -441,12 +442,12 @@ export default function Step1DetailsLocation({
       updateField('propertySubType', nextSubTypes[0]);
     }
 
-    // Clear floorNumber if switching to Residential and a non-numeric floor was selected
-    if (
-      category?.toLowerCase() === 'residential' &&
-      formData.floorNumber &&
-      !RESIDENTIAL_FLOOR_OPTIONS.includes(formData.floorNumber)
-    ) {
+    const nextIsResidential = category?.toLowerCase() === 'residential';
+    const nextValidFloors = nextIsResidential
+      ? numericFloorOptions
+      : [...NON_RESIDENTIAL_PREFIX_OPTIONS, ...numericFloorOptions];
+
+    if (formData.floorNumber && !nextValidFloors.includes(formData.floorNumber)) {
       updateField('floorNumber', '');
     }
   };
@@ -706,10 +707,11 @@ export default function Step1DetailsLocation({
 
             <button
               type="button"
+              disabled={isResidential && !totalFloorsNum}
               aria-haspopup="listbox"
               aria-expanded={isFloorOpen}
               onClick={() => setIsFloorOpen((prev) => !prev)}
-              className={`flex w-full items-center justify-between rounded-xl border bg-white px-3.5 py-2.5 text-left text-xs outline-none transition-colors ${
+              className={`flex w-full items-center justify-between rounded-xl border bg-white px-3.5 py-2.5 text-left text-xs outline-none transition-colors disabled:cursor-not-allowed disabled:bg-[#FAF7F2] disabled:opacity-70 ${
                 isFloorOpen ? 'border-[#760517]' : 'border-[#E8DFD1]'
               }`}
             >
@@ -718,7 +720,10 @@ export default function Step1DetailsLocation({
                   formData.floorNumber ? 'text-[#2B2B2A]' : 'text-[#8C8275]'
                 }
               >
-                {formData.floorNumber || 'Select floor'}
+                {formData.floorNumber ||
+                  (isResidential && !totalFloorsNum
+                    ? 'Enter total floors first'
+                    : 'Select floor')}
               </span>
 
               <ChevronDown
@@ -728,7 +733,7 @@ export default function Step1DetailsLocation({
               />
             </button>
 
-            {isFloorOpen && (
+            {isFloorOpen && floorOptions.length > 0 && (
               <ul
                 role="listbox"
                 className="absolute left-0 top-full z-50 mt-1.5 max-h-56 w-full overflow-y-auto rounded-xl border border-[#E8DFD1] bg-white py-1 shadow-lg"
@@ -780,10 +785,21 @@ export default function Step1DetailsLocation({
               type="text"
               required
               value={formData.totalFloors || ''}
-              onChange={(e) =>
-                updateField('totalFloors', e.target.value.replace(/\D/g, ''))
-              }
-             
+              onChange={(e) => {
+                const val = e.target.value.replace(/\D/g, '');
+                updateField('totalFloors', val);
+
+                const newTotal = parseInt(val, 10);
+                const currentFloor = parseInt(formData.floorNumber, 10);
+
+                if (
+                  !isNaN(currentFloor) &&
+                  (!val || isNaN(newTotal) || currentFloor > newTotal)
+                ) {
+                  updateField('floorNumber', '');
+                }
+              }}
+              placeholder="e.g. 14"
               className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3.5 py-2.5 text-xs text-[#2B2B2A] outline-none focus:border-[#760517]"
             />
 

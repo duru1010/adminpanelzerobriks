@@ -11,6 +11,18 @@ import {
   Zap,
 } from 'lucide-react';
 
+const makeSvgSample = (title, accent = '#731A15') => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+    <rect width="800" height="500" fill="#FAF7F2"/>
+    <rect x="24" y="24" width="752" height="452" rx="20" fill="#FFFDF9" stroke="#E8DFD1" stroke-width="4"/>
+    <rect x="64" y="72" width="160" height="36" rx="8" fill="${accent}"/>
+    <text x="144" y="96" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">ZEROBRIKS</text>
+    <text x="400" y="245" font-family="Arial, sans-serif" font-size="38" font-weight="800" fill="#2B2B2A" text-anchor="middle">${title}</text>
+    <text x="400" y="290" font-family="Arial, sans-serif" font-size="18" fill="#595957" text-anchor="middle">Sample Property Media Preview</text>
+  </svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+};
+
 export const STEPS = [
   {
     id: 1,
@@ -135,13 +147,13 @@ export const LIFESTYLE_OPTIONS = [
 ];
 
 export const PHOTO_CATEGORIES = [
-  { key: 'livingRoom', label: 'Living Room', sample: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&q=80' },
-  { key: 'masterBedroom', label: 'Master Bedroom', sample: 'https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=800&q=80' },
-  { key: 'kitchen', label: 'Kitchen', sample: 'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=800&q=80' },
-  { key: 'bathrooms', label: 'Bathrooms', sample: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&q=80' },
-  { key: 'balconyView', label: 'Balcony View', sample: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80' },
-  { key: 'exterior', label: 'Building Exterior', sample: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80' },
-  { key: 'floorPlan', label: 'Floor Plan', sample: 'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=800&q=80' },
+  { key: 'livingRoom', label: 'Living Room', sample: makeSvgSample('Living Room', '#731A15') },
+  { key: 'masterBedroom', label: 'Master Bedroom', sample: makeSvgSample('Master Bedroom', '#9B7B34') },
+  { key: 'kitchen', label: 'Kitchen', sample: makeSvgSample('Kitchen', '#731A15') },
+  { key: 'bathrooms', label: 'Bathrooms', sample: makeSvgSample('Bathrooms', '#9B7B34') },
+  { key: 'balconyView', label: 'Balcony View', sample: makeSvgSample('Balcony View', '#731A15') },
+  { key: 'exterior', label: 'Building Exterior', sample: makeSvgSample('Building Exterior', '#9B7B34') },
+  { key: 'floorPlan', label: 'Floor Plan', sample: makeSvgSample('Floor Plan', '#731A15') },
 ];
 
 export const INITIAL_DATA = {

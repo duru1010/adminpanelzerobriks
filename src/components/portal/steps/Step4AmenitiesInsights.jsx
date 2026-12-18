@@ -25,24 +25,13 @@ const WALKING_LOCATIONS = [
   { key: 'walkBankKm', label: 'Bank / ATM' },
 ];
 
-/* Format walking distance in km */
-function getWalkingDistanceText(value) {
-  if (value === '' || value === null || value === undefined) {
-    return '';
-  }
-
-  const km = Number(value);
-
-  if (!Number.isFinite(km) || km < 0) {
-    return '';
-  }
-
-  if (km === 0) {
-    return 'At the property';
-  }
-
-  return `${km} km walking distance`;
-}
+const WALKING_DISTANCE_CHOICES = [
+  { value: '0.5', label: '500 m and 6 min walking distance' },
+  { value: '1', label: '1 km and 12 min walking distance' },
+  { value: '2', label: '2 km and 18 min walking distance' },
+  { value: '5', label: '5 km and 25 min walking distance' },
+  { value: '10', label: '10 km and 45 min walking distance' },
+];
 
 export default function Step4AmenitiesInsights({
   formData = {},
@@ -50,7 +39,6 @@ export default function Step4AmenitiesInsights({
   toggleArrayItem,
   wfhScore = 0,
 }) {
-  // Safe array defaults
   const securityFeatures = Array.isArray(formData.securityFeatures)
     ? formData.securityFeatures
     : [];
@@ -74,10 +62,8 @@ export default function Step4AmenitiesInsights({
 
   return (
     <div className="space-y-6">
-
       {/* WFH & LIVABILITY BANNER */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8DFD1] bg-[#FAF7F2] px-4 py-3.5">
-
         <div className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
             <Wifi className="h-4 w-4" />
@@ -97,12 +83,10 @@ export default function Step4AmenitiesInsights({
         <span className="rounded-full bg-emerald-700 px-3.5 py-1 text-xs font-extrabold text-white">
           {safeWfhScore} / 100
         </span>
-
       </div>
 
       {/* UTILITIES */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
         {/* Power Backup */}
         <div>
           <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
@@ -111,19 +95,12 @@ export default function Step4AmenitiesInsights({
 
           <select
             value={formData.powerBackup || ''}
-            onChange={(e) =>
-              updateField('powerBackup', e.target.value)
-            }
+            onChange={(e) => updateField('powerBackup', e.target.value)}
             className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3 py-2.5 text-xs outline-none focus:border-[#760517]"
           >
             <option value="">Select Power Backup</option>
 
-            {[
-              '100% Full',
-              'Partial',
-              'Common Areas Only',
-              'None',
-            ].map((opt) => (
+            {['100% Full', 'Partial', 'Common Areas Only', 'None'].map((opt) => (
               <option key={opt} value={opt}>
                 {opt}
               </option>
@@ -139,9 +116,7 @@ export default function Step4AmenitiesInsights({
 
           <select
             value={formData.waterSupply || ''}
-            onChange={(e) =>
-              updateField('waterSupply', e.target.value)
-            }
+            onChange={(e) => updateField('waterSupply', e.target.value)}
             className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3 py-2.5 text-xs outline-none focus:border-[#760517]"
           >
             <option value="">Select Water Supply</option>
@@ -153,7 +128,6 @@ export default function Step4AmenitiesInsights({
             ))}
           </select>
         </div>
-
       </div>
 
       {/* PIPED GAS */}
@@ -161,12 +135,9 @@ export default function Step4AmenitiesInsights({
         <input
           type="checkbox"
           checked={!!formData.pipedGas}
-          onChange={(e) =>
-            updateField('pipedGas', e.target.checked)
-          }
+          onChange={(e) => updateField('pipedGas', e.target.checked)}
           className="h-4 w-4 accent-[#760517]"
         />
-
         Piped Gas Connection Available
       </label>
 
@@ -184,9 +155,7 @@ export default function Step4AmenitiesInsights({
               <button
                 key={view}
                 type="button"
-                onClick={() =>
-                  toggleArrayItem('overlooking', view)
-                }
+                onClick={() => toggleArrayItem('overlooking', view)}
                 aria-pressed={active}
                 className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                   active
@@ -216,9 +185,7 @@ export default function Step4AmenitiesInsights({
               <button
                 key={item}
                 type="button"
-                onClick={() =>
-                  toggleArrayItem('securityFeatures', item)
-                }
+                onClick={() => toggleArrayItem('securityFeatures', item)}
                 aria-pressed={active}
                 className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                   active
@@ -248,9 +215,7 @@ export default function Step4AmenitiesInsights({
               <button
                 key={item}
                 type="button"
-                onClick={() =>
-                  toggleArrayItem('lifestyleFeatures', item)
-                }
+                onClick={() => toggleArrayItem('lifestyleFeatures', item)}
                 aria-pressed={active}
                 className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                   active
@@ -268,7 +233,6 @@ export default function Step4AmenitiesInsights({
 
       {/* LIVABILITY & PET POLICY */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-
         {/* Cross Ventilation */}
         <div>
           <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
@@ -277,9 +241,7 @@ export default function Step4AmenitiesInsights({
 
           <select
             value={formData.crossVentilation || 'High'}
-            onChange={(e) =>
-              updateField('crossVentilation', e.target.value)
-            }
+            onChange={(e) => updateField('crossVentilation', e.target.value)}
             className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3 py-2 text-xs outline-none focus:border-[#760517]"
           >
             <option value="High">High</option>
@@ -296,22 +258,12 @@ export default function Step4AmenitiesInsights({
 
           <select
             value={formData.ambientNoise || 'Quiet Residential'}
-            onChange={(e) =>
-              updateField('ambientNoise', e.target.value)
-            }
+            onChange={(e) => updateField('ambientNoise', e.target.value)}
             className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3 py-2 text-xs outline-none focus:border-[#760517]"
           >
-            <option value="Quiet Residential">
-              Quiet Residential
-            </option>
-
-            <option value="Moderate Street">
-              Moderate Street
-            </option>
-
-            <option value="Lively Main Road">
-              Lively Main Road
-            </option>
+            <option value="Quiet Residential">Quiet Residential</option>
+            <option value="Moderate Street">Moderate Street</option>
+            <option value="Lively Main Road">Lively Main Road</option>
           </select>
         </div>
 
@@ -323,9 +275,7 @@ export default function Step4AmenitiesInsights({
 
           <select
             value={petPolicy[0] || 'Dogs & Cats Allowed'}
-            onChange={(e) =>
-              updateField('petPolicy', [e.target.value])
-            }
+            onChange={(e) => updateField('petPolicy', [e.target.value])}
             className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3 py-2 text-xs outline-none focus:border-[#760517]"
           >
             {PET_ACCOMMODATION_OPTIONS.map((opt) => (
@@ -335,7 +285,6 @@ export default function Step4AmenitiesInsights({
             ))}
           </select>
         </div>
-
       </div>
 
       {/* NEIGHBORHOOD WALKING DISTANCES */}
@@ -345,46 +294,37 @@ export default function Step4AmenitiesInsights({
         </h3>
 
         <p className="mb-3 text-[11px] text-[#77716A]">
-          Enter the estimated distance in kilometers for each nearby facility.
+          Select a distance and walking time option for each nearby facility.
         </p>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {WALKING_LOCATIONS.map((item) => {
-            const value = formData[item.key] ?? '';
-            const description = getWalkingDistanceText(value);
+            const currentVal = String(formData[item.key] ?? '');
 
             return (
               <div
                 key={item.key}
-                className="rounded-xl border border-[#E8DFD1] bg-white p-3"
+                className="rounded-xl border border-[#E8DFD1] bg-white p-3.5"
               >
-                <label className="mb-1.5 block text-[11px] font-semibold text-[#595957]">
+                <label className="mb-1.5 block text-xs font-bold text-[#2B2B2A]">
                   {item.label}
                 </label>
 
-                <input
-                  type="number"
-                  min="0"
-                  step="0.1"
-                  value={value}
-                  onChange={(e) =>
-                    updateField(item.key, e.target.value)
-                  }
-                  placeholder="km (e.g. 10)"
-                  className="w-full rounded-lg border border-[#E8DFD1] bg-white px-3 py-2 text-xs outline-none focus:border-[#760517]"
-                />
-
-                {description && (
-                  <p className="mt-2 rounded-lg bg-[#FAF7F2] px-2 py-1.5 text-[10px] font-bold text-[#760517]">
-                    <span className="mr-1">🚶</span>
-                    {description}
-                  </p>
-                )}
+                <select
+                  value={currentVal}
+                  onChange={(e) => updateField(item.key, e.target.value)}
+                  className="w-full rounded-xl border border-[#E8DFD1] bg-[#FAF7F2] px-3 py-2.5 text-xs font-medium text-[#2B2B2A] outline-none transition focus:border-[#760517] focus:bg-white"
+                >
+                  <option value="">Select walking distance</option>
+                  {WALKING_DISTANCE_CHOICES.map((choice) => (
+                    <option key={choice.value} value={choice.value}>
+                      {choice.label}
+                    </option>
+                  ))}
+                </select>
               </div>
             );
           })}
-
         </div>
       </div>
 
@@ -397,14 +337,11 @@ export default function Step4AmenitiesInsights({
         <textarea
           rows={3}
           value={formData.ownerPersonalNote || ''}
-          onChange={(e) =>
-            updateField('ownerPersonalNote', e.target.value)
-          }
+          onChange={(e) => updateField('ownerPersonalNote', e.target.value)}
           placeholder="Describe what makes this home special..."
           className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3.5 py-2.5 text-xs outline-none focus:border-[#760517]"
         />
       </div>
-
     </div>
   );
 }

@@ -6,6 +6,7 @@ import {
   X,
   FolderOpen,
   Images,
+  AlertCircle,
 } from 'lucide-react';
 
 import { PHOTO_CATEGORIES } from '../../../constants/portalOptions';
@@ -13,8 +14,8 @@ import { PHOTO_CATEGORIES } from '../../../constants/portalOptions';
 const FALLBACK_SAMPLE_IMAGE =
   'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80';
 
-/* Build photo categories according to property configuration */
-function buildDynamicPhotoCategories(
+/* Build ONLY room photo categories for the selected property configuration */
+function buildRoomOnlyCategories(
   formData,
   resolvedConfiguration,
   photoCategories
@@ -33,7 +34,7 @@ function buildDynamicPhotoCategories(
     .toLowerCase();
 
   const defaultSample =
-    photoCategories.find((c) => c.key === 'living_room')?.sample ||
+    photoCategories.find((c) => c.key === 'bedroom')?.sample ||
     photoCategories[0]?.sample ||
     FALLBACK_SAMPLE_IMAGE;
 
@@ -47,7 +48,6 @@ function buildDynamicPhotoCategories(
     return matched?.sample || fallbackUrl || defaultSample;
   };
 
-  // Shop / Retail / Showroom
   if (
     subTypeText.includes('shop') ||
     configText.toLowerCase().includes('shop') ||
@@ -56,18 +56,8 @@ function buildDynamicPhotoCategories(
   ) {
     return [
       {
-        key: 'shop_floor',
-        label: 'Shop / Display Area',
-        sample: getSampleForRole('living_room', defaultSample),
-      },
-      {
-        key: 'shop_front',
-        label: 'Shop Front & Entrance',
-        sample: getSampleForRole('exterior', defaultSample),
-      },
-      {
         key: 'shop_storage',
-        label: 'Storage / Back Room',
+        label: 'Storage Room',
         sample: getSampleForRole('bedroom', defaultSample),
       },
       {
@@ -78,7 +68,6 @@ function buildDynamicPhotoCategories(
     ];
   }
 
-  // Office / Commercial
   if (
     subTypeText.includes('office') ||
     configText.toLowerCase().includes('office') ||
@@ -87,19 +76,9 @@ function buildDynamicPhotoCategories(
   ) {
     return [
       {
-        key: 'office_workspace',
-        label: 'Main Workspace / Workstations',
-        sample: getSampleForRole('living_room', defaultSample),
-      },
-      {
         key: 'office_cabin_meeting',
         label: 'Cabin / Meeting Room',
         sample: getSampleForRole('bedroom', defaultSample),
-      },
-      {
-        key: 'office_reception',
-        label: 'Reception & Entrance',
-        sample: getSampleForRole('exterior', defaultSample),
       },
       {
         key: 'office_washroom',
@@ -109,7 +88,6 @@ function buildDynamicPhotoCategories(
     ];
   }
 
-  // 1 RK
   if (/\b1\s*rk\b/i.test(configText)) {
     return [
       {
@@ -130,7 +108,6 @@ function buildDynamicPhotoCategories(
     ];
   }
 
-  // BHK configuration
   const bhkMatch = configText.match(/(\d+)\s*\+?\s*bhk/i);
 
   if (bhkMatch) {
@@ -172,7 +149,11 @@ function buildDynamicPhotoCategories(
     return slots;
   }
 
-  return photoCategories;
+  return (photoCategories || []).filter((cat) =>
+    /room|kitchen|bath|washroom|cabin|pantry|storage/i.test(
+      `${cat.key || ''} ${cat.label || ''}`
+    )
+  );
 }
 
 /* Normalize stored photos into { [categoryKey]: PhotoItem[] } */
@@ -202,7 +183,34 @@ function normalizePhotosByCategory(rawPhotos, activeCategories) {
   return map;
 }
 
-/* Pick the best slot among a group of matching room categories (e.g., all bedrooms or bathrooms) */
+/* Reusable validator for parent forms to enforce mandatory room photos */
+export function validateRoomPhotos(
+  formData = {},
+  resolvedConfiguration = '',
+  photoCategories = PHOTO_CATEGORIES || [],
+  existingErrors = {}
+) {
+  const errors = { ...existingErrors };
+  const activeCategories = buildRoomOnlyCategories(
+    formData,
+    resolvedConfiguration,
+    photoCategories
+  );
+  const grouped = normalizePhotosByCategory(formData.photos, activeCategories);
+  const count = activeCategories.reduce(
+    (sum, cat) => sum + (grouped[cat.key]?.length || 0),
+    0
+  );
+
+  if (count === 0) {
+    errors.photos =
+      'At least one room photo is mandatory before submitting.';
+  }
+
+  return errors;
+}
+
+/* Pick the best slot among matching room categories */
 function pickSlotFromGroup(groupCategories, currentCounts) {
   if (!groupCategories.length) return null;
 
@@ -226,8 +234,8 @@ function pickSlotFromGroup(groupCategories, currentCounts) {
   return best.key;
 }
 
-/* Detect matching room category key from file name and distribute across matching slots */
-function detectCategoryKeyFromFile(
+/* Strictly detect a room category key; returns null if the file is not a room photo */
+function detectRoomCategoryKeyFromFile(
   fileName,
   activeCategories,
   currentCounts
@@ -238,12 +246,21 @@ function detectCategoryKeyFromFile(
     .toLowerCase()
     .replace(/[_-]+/g, ' ');
 
+  if (
+    /\b(living|hall|drawing|lounge|exterior|facade|front|entrance|gate|balcony|terrace|parking|garden|pool|clubhouse|floor\s*plan|brochure|document|doc|pdf|receipt|invoice|bill|screenshot)\b/i.test(
+      clean
+    )
+  ) {
+    return null;
+  }
+
   const bedNumMatch = clean.match(/\b(?:bedroom|bed|br)\s*(\d+)\b/i);
   if (bedNumMatch) {
     const targetKey = `bedroom_${bedNumMatch[1]}`;
     if (activeCategories.some((c) => c.key === targetKey)) {
       return targetKey;
     }
+    return null;
   }
 
   const bathNumMatch = clean.match(
@@ -254,6 +271,7 @@ function detectCategoryKeyFromFile(
     if (activeCategories.some((c) => c.key === targetKey)) {
       return targetKey;
     }
+    return null;
   }
 
   if (
@@ -265,8 +283,7 @@ function detectCategoryKeyFromFile(
         cat.label.toLowerCase().includes('kitchen') ||
         cat.key.toLowerCase().includes('pantry')
     );
-    const chosen = pickSlotFromGroup(kitchenSlots, currentCounts);
-    if (chosen) return chosen;
+    return pickSlotFromGroup(kitchenSlots, currentCounts);
   }
 
   if (
@@ -278,75 +295,28 @@ function detectCategoryKeyFromFile(
         cat.label.toLowerCase().includes('bathroom') ||
         cat.key.toLowerCase().includes('washroom')
     );
-    const chosen = pickSlotFromGroup(bathSlots, currentCounts);
-    if (chosen) return chosen;
+    return pickSlotFromGroup(bathSlots, currentCounts);
   }
 
-  if (/\b(bedroom|bed|master|room)\b/i.test(clean)) {
-    const bedSlots = activeCategories.filter(
+  if (/\b(bedroom|bed|master|room|cabin|meeting|storage)\b/i.test(clean)) {
+    const roomSlots = activeCategories.filter(
       (cat) =>
         cat.key.toLowerCase().includes('bedroom') ||
         cat.label.toLowerCase().includes('bedroom') ||
-        cat.key.toLowerCase().includes('cabin')
+        cat.key.toLowerCase().includes('cabin') ||
+        cat.key.toLowerCase().includes('meeting') ||
+        cat.key.toLowerCase().includes('storage') ||
+        cat.label.toLowerCase().includes('room')
     );
-    const chosen = pickSlotFromGroup(bedSlots, currentCounts);
-    if (chosen) return chosen;
+    return pickSlotFromGroup(roomSlots, currentCounts);
   }
 
-  const otherRules = [
-    {
-      keywords: [
-        'living',
-        'hall',
-        'drawing',
-        'lounge',
-        'display',
-        'workspace',
-        'floor',
-      ],
-      matchers: ['living', 'shop_floor', 'workspace'],
-    },
-    {
-      keywords: [
-        'front',
-        'entrance',
-        'exterior',
-        'facade',
-        'reception',
-        'gate',
-      ],
-      matchers: ['front', 'exterior', 'reception'],
-    },
-    {
-      keywords: ['storage', 'store', 'back', 'meeting'],
-      matchers: ['storage', 'meeting'],
-    },
-  ];
-
-  for (const rule of otherRules) {
-    if (rule.keywords.some((kw) => clean.includes(kw))) {
-      const matchedSlots = activeCategories.filter((cat) =>
-        rule.matchers.some(
-          (m) =>
-            cat.key.toLowerCase().includes(m) ||
-            cat.label.toLowerCase().includes(m)
-        )
-      );
-      const chosen = pickSlotFromGroup(matchedSlots, currentCounts);
-      if (chosen) return chosen;
-    }
-  }
-
-  const emptyCat = activeCategories.find(
-    (cat) => (currentCounts[cat.key] || 0) === 0
-  );
-  if (emptyCat) return emptyCat.key;
-
-  return pickSlotFromGroup(activeCategories, currentCounts);
+  return null;
 }
 
 export default function Step5MediaPublish({
   formData = {},
+  stepErrors = {},
   updateField,
   handlePhotoUpload,
   handleRemovePhoto,
@@ -355,10 +325,11 @@ export default function Step5MediaPublish({
 }) {
   const batchInputRef = useRef(null);
   const [lastBatchReport, setLastBatchReport] = useState([]);
+  const [rejectedFiles, setRejectedFiles] = useState([]);
 
   const activeCategories = useMemo(
     () =>
-      buildDynamicPhotoCategories(
+      buildRoomOnlyCategories(
         formData,
         resolvedConfiguration,
         PHOTO_CATEGORIES || []
@@ -401,7 +372,7 @@ export default function Step5MediaPublish({
     updateField('photos', nextMap);
   };
 
-  /* Single multi-photo uploader that identifies & distributes by room */
+  /* Only allow room photos; block any non-room photo */
   const handleBatchPhotoSelect = (fileList) => {
     const files = Array.from(fileList || []).filter((file) =>
       file.type.startsWith('image/')
@@ -419,16 +390,25 @@ export default function Step5MediaPublish({
     });
 
     const summary = [];
+    const blocked = [];
 
     files.forEach((file, idx) => {
-      const targetKey = detectCategoryKeyFromFile(
+      const targetKey = detectRoomCategoryKeyFromFile(
         file.name,
         activeCategories,
         currentCounts
       );
-      const targetCat =
-        activeCategories.find((c) => c.key === targetKey) ||
-        activeCategories[0];
+
+      if (!targetKey) {
+        blocked.push(file.name);
+        return;
+      }
+
+      const targetCat = activeCategories.find((c) => c.key === targetKey);
+      if (!targetCat) {
+        blocked.push(file.name);
+        return;
+      }
 
       const objectUrl = URL.createObjectURL(file);
       const item = {
@@ -453,21 +433,43 @@ export default function Step5MediaPublish({
     });
 
     setLastBatchReport(summary);
-    commitGroupedPhotos(nextMap);
+    setRejectedFiles(blocked);
+    if (summary.length > 0) {
+      commitGroupedPhotos(nextMap);
+    }
   };
 
-  /* Add photo(s) to a specific room slot */
+  /* Add photo(s) to a specific room slot (only if file name matches a room) */
   const handleSlotFilesAdd = (categoryKey, fileList) => {
     const files = Array.from(fileList || []).filter((file) =>
       file.type.startsWith('image/')
     );
     if (!files.length) return;
 
+    const allowed = [];
+    const blocked = [];
+
+    files.forEach((file) => {
+      const detected = detectRoomCategoryKeyFromFile(
+        file.name,
+        activeCategories,
+        {}
+      );
+      if (detected) {
+        allowed.push(file);
+      } else {
+        blocked.push(file.name);
+      }
+    });
+
+    setRejectedFiles(blocked);
+    if (!allowed.length) return;
+
     const nextMap = {
       ...groupedPhotos,
       [categoryKey]: [
         ...(groupedPhotos[categoryKey] || []),
-        ...files.map((file, idx) => ({
+        ...allowed.map((file, idx) => ({
           id: `${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
           url: URL.createObjectURL(file),
           name: file.name,
@@ -479,11 +481,11 @@ export default function Step5MediaPublish({
     commitGroupedPhotos(nextMap);
 
     if (typeof handlePhotoUpload === 'function') {
-      files.forEach((file) => handlePhotoUpload(categoryKey, file));
+      allowed.forEach((file) => handlePhotoUpload(categoryKey, file));
     }
   };
 
-  /* Remove a single photo from a category */
+  /* Remove a single photo from a room category */
   const handleRemoveItem = (categoryKey, itemId) => {
     const currentList = groupedPhotos[categoryKey] || [];
     const targetItem = currentList.find((p) => p.id === itemId);
@@ -505,7 +507,7 @@ export default function Step5MediaPublish({
     }
   };
 
-  /* Move an already uploaded photo to a different room slot */
+  /* Move an uploaded room photo to another room slot */
   const handleReassignPhoto = (fromKey, itemId, toKey) => {
     if (!toKey || fromKey === toKey) return;
 
@@ -522,7 +524,7 @@ export default function Step5MediaPublish({
     commitGroupedPhotos(nextMap);
   };
 
-  /* Load sample photos across room categories */
+  /* Load sample room photos across room categories */
   const handleLoadDynamicSamples = () => {
     const nextMap = {};
 
@@ -538,6 +540,7 @@ export default function Step5MediaPublish({
     });
 
     setLastBatchReport([]);
+    setRejectedFiles([]);
     commitGroupedPhotos(nextMap);
 
     if (typeof handleLoadSamplePhotos === 'function') {
@@ -551,17 +554,17 @@ export default function Step5MediaPublish({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8DFD1] bg-[#FAF7F2] px-4 py-3.5">
         <div>
           <h3 className="text-xs font-bold text-[#2B2B2A]">
-            Room-Wise Property Photos for{' '}
+            Room Photos (Mandatory) for{' '}
             {resolvedConfiguration ||
               formData.propertySubType ||
               'Listing'}{' '}
-            ({totalUploadedPhotos} photos across {populatedSectionsCount}/
-            {activeCategories.length} room sections)
+            <span className="text-[#731A15]">*</span> ({totalUploadedPhotos}{' '}
+            room photos across {populatedSectionsCount}/{activeCategories.length}{' '}
+            rooms)
           </h3>
           <p className="text-[11px] text-[#595957]">
-            Upload multiple photos at once below—each file is identified and
-            distributed into its matching Bedroom, Kitchen, or Bathroom
-            section.
+            Room photos are mandatory and only room photos (Bedroom, Kitchen
+            Room, Bathroom) are allowed. Non-room photos are blocked.
           </p>
         </div>
 
@@ -575,7 +578,14 @@ export default function Step5MediaPublish({
         </button>
       </div>
 
-      {/* SINGLE MULTI-PHOTO UPLOADER */}
+      {/* MANDATORY ROOM PHOTO ERROR */}
+      {stepErrors.photos && (
+        <div className="rounded-xl border border-[#731A15]/40 bg-[#731A15]/5 px-4 py-2.5 text-xs font-bold text-[#731A15]">
+          {stepErrors.photos}
+        </div>
+      )}
+
+      {/* ROOM-ONLY MULTI-PHOTO UPLOADER */}
       <div className="rounded-2xl border-2 border-dashed border-[#A57F38]/60 bg-white p-5">
         <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
           <div className="flex items-start gap-3.5">
@@ -584,20 +594,18 @@ export default function Step5MediaPublish({
             </div>
             <div>
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#731A15]">
-                Bulk Multi-Photo Upload &amp; Room Distribution
+                Room Photos Only Upload <span className="text-[#731A15]">*</span>
               </h4>
               <p className="mt-1 text-xs text-[#2B2B2A]">
-                Select multiple photos together (e.g.{' '}
+                Select room photos only (e.g.{' '}
                 <span className="font-semibold">
-                  bedroom-1.jpg, bedroom-2.jpg, kitchen.jpg, bathroom-1.jpg,
-                  bathroom-2.jpg
+                  bedroom-1.jpg, bedroom-2.jpg, kitchen-room.jpg, bathroom-1.jpg
                 </span>
-                ). Photos are distributed automatically into their matching room
-                sections.
+                ). At least one room photo is mandatory.
               </p>
               <p className="mt-1 text-[11px] text-[#595957]">
-                Need to adjust a photo&apos;s room? Change its room dropdown
-                inside any room card below.
+                Allowed room slots:{' '}
+                {activeCategories.map((c) => c.label).join(', ') || 'Rooms'}
               </p>
             </div>
           </div>
@@ -620,19 +628,32 @@ export default function Step5MediaPublish({
               className="inline-flex items-center gap-2 rounded-xl bg-[#731A15] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#5c1410]"
             >
               <Upload className="h-4 w-4" />
-              <span>Select Multiple Photos</span>
+              <span>Select Room Photos</span>
             </button>
           </div>
         </div>
 
-        {/* AUTO-DISTRIBUTED BATCH REPORT */}
+        {/* REJECTED NON-ROOM PHOTO NOTICE */}
+        {rejectedFiles.length > 0 && (
+          <div className="mt-4 rounded-xl border border-[#731A15]/40 bg-[#731A15]/5 p-3">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold text-[#731A15]">
+              <AlertCircle className="h-3.5 w-3.5" />
+              <span>
+                Not allowed: Only room photos are permitted. Blocked{' '}
+                {rejectedFiles.join(', ')}.
+              </span>
+            </p>
+          </div>
+        )}
+
+        {/* AUTO-DISTRIBUTED ROOM BATCH REPORT */}
         {lastBatchReport.length > 0 && (
           <div className="mt-4 rounded-xl border border-[#E8DFD1] bg-[#FAF7F2] p-3">
             <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold text-[#731A15]">
               <FolderOpen className="h-3.5 w-3.5 text-[#9B7B34]" />
               <span>
-                Distributed {lastBatchReport.length}{' '}
-                {lastBatchReport.length === 1 ? 'photo' : 'photos'}:
+                Added {lastBatchReport.length}{' '}
+                {lastBatchReport.length === 1 ? 'room photo' : 'room photos'}:
               </span>
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -655,7 +676,7 @@ export default function Step5MediaPublish({
         )}
       </div>
 
-      {/* CONFIGURATION-BASED ROOM SECTIONS */}
+      {/* ROOM SECTIONS */}
       {hasUploadedPhotos && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {activeCategories
@@ -676,8 +697,8 @@ export default function Step5MediaPublish({
                         </h4>
                         <p className="text-[11px] text-[#595957]">
                           {sectionPhotos.length}{' '}
-                          {sectionPhotos.length === 1 ? 'photo' : 'photos'}{' '}
-                          collected in this section
+                          {sectionPhotos.length === 1 ? 'photo' : 'photos'} in
+                          this room
                         </p>
                       </div>
 
@@ -765,7 +786,7 @@ export default function Step5MediaPublish({
             updateField('videoTourUrl', e.target.value)
           }
           placeholder="https://youtube.com/watch?v=..."
-          className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3.5 py-2.5 text-xs outline-none focus:border-[#731A15]"
+          className="w-full rounded-xl border border-[#E8DFD1] bg-white px-3.5 py-2.5 text-xs outline-none focus:border-[#760517]"
         />
       </div>
     </div>
