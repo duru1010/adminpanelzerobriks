@@ -74,49 +74,7 @@ export default function EmployeeProfileBar({
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
-        <MapPin className="h-3.5 w-3.5 text-[#731A15]" />
-        <span className="font-semibold text-[#595957]">Visiting Customer:</span>
-
-        {editingCustomer || !customerName ? (
-          <div className="flex items-center gap-1.5">
-            <input
-              type="text"
-              value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  saveCustomer(customerName);
-                  setEditingCustomer(false);
-                }
-              }}
-              placeholder="Enter customer name"
-              className="w-44 rounded-lg border border-[#D9CFC1] bg-white px-2.5 py-1 text-xs font-medium text-[#2B2B2A] outline-none focus:border-[#731A15]"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                saveCustomer(customerName);
-                setEditingCustomer(false);
-              }}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#731A15] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#5B120F]"
-            >
-              <Check className="h-3 w-3" />
-              <span>Save</span>
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setEditingCustomer(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E8DFD1] bg-white px-2.5 py-1 font-bold text-[#731A15] hover:border-[#9B7B34]"
-          >
-            <span>{customerName}</span>
-            <Edit3 className="h-3 w-3 text-[#9B7B34]" />
-          </button>
-        )}
-      </div>
+      
     </div>
   );
 }
